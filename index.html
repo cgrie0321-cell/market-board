@@ -1,0 +1,2390 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Vendor Check-In</title><meta name="description" content="Farmers market vendor check-in board: live map, statuses, payments and helpers."><meta name="theme-color" content="#0f3b2c"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Check-In"><style id="css">
+/* VOICE: a calm, quick host stand on a busy market morning — one screen, big targets, no clutter
+   IDEA: a phone map app (pinch, drag, area jumps) laid over the market's own site map, with tents as pins
+   PICTURE: the site map photo edge to edge, white tent chips that turn green, amber or red as vendors arrive
+   COLOUR and TYPE: pine green bar, white tents, green here, amber coming, red not here; Barlow Condensed numbers
+   LAYOUT: compact top bar with status chips, search and Map/List switch; map fills the rest; bottom sheets for detail */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1613);--ink:light-dark(#122520,#e9f2ee);--mute:light-dark(#5b6e66,#9fb3aa);--line:light-dark(#dde6e1,#25372f);--card:light-dark(#ffffff,#14231e);--pine:#0f3b2c;--here:#15a34a;--come:#f5b301;--out:#dc2626;--open:#ffffff;--openink:#13231d;--due:#b45309;--duebg:light-dark(#fff4dc,#3a2a0c);--dueink:light-dark(#7a3a05,#ffd28a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--come);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100dvh;display:flex;flex-direction:column}
+@font-face{font-family:Barlow;font-style:normal;font-weight:400;font-display:swap;src:url(barlow-400.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-style:normal;font-weight:500;font-display:swap;src:url(barlow-500.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-style:normal;font-weight:600;font-display:swap;src:url(barlow-600.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-style:normal;font-weight:700;font-display:swap;src:url(barlow-700.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;font-display:swap;src:url(barlow-condensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(barlow-condensed-700.woff2) format("woff2")}
+/* gate: connect, set up, join */
+#gate{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:var(--pine);overflow:auto}
+.gbox{width:min(100%,440px);background:var(--card);color:var(--ink);border-radius:20px;padding:22px 20px 18px;box-shadow:0 10px 40px #0006}
+.gbox h2{font:700 28px/1.1 "Barlow Condensed",sans-serif;margin:6px 0 10px}
+.gbox p{margin:0 0 12px}.gbox ol{margin:0 0 12px;padding-left:22px}.gbox li{margin:4px 0}
+.gbox .fld{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;font-weight:600;font-size:14px}
+.gbox .fld input{height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:17px;font-weight:500;background:var(--card)}
+.glogo{width:52px;height:52px;border-radius:14px;background:var(--pine) url(icon-192.png) center/cover no-repeat}
+.gmsg{display:flex;align-items:center;gap:10px}
+.spin{flex:none;width:20px;height:20px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--here);animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.gerr{color:var(--out);font-weight:600}
+.gsmall{font-size:14px;color:var(--mute)}
+.gsmall a{color:inherit}
+.gacts{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+.gacts .wide{flex:1}
+.gimp{border:1px dashed var(--line);border-radius:14px;padding:12px;margin:4px 0 14px}
+.gimp p{margin:0 0 8px}
+.gfile{position:relative;display:inline-flex;align-items:center;overflow:hidden}
+.gfile input{position:absolute;inset:0;opacity:0;cursor:pointer}
+/* colour by helper */
+.whob{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;padding:0}
+.whob svg{width:24px;height:24px}
+.whob[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:#fff}
+.hleg{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:6px max(3vw,12px);border-bottom:1px solid var(--line);flex:none;scrollbar-width:none;max-width:1240px;margin:0 auto;width:100%}
+.hlt{flex:none;font-size:13px;font-weight:600;color:var(--mute)}
+.hl{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 11px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;white-space:nowrap}
+.hl i{width:14px;height:14px;border-radius:50%;border:1.5px solid #0003}
+.hl b{font-weight:700}
+.hl[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.hlx{flex:none;margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:20px;line-height:1}
+#pins .pin.hm{background:var(--hc);color:#fff;border-color:#000a}
+#pins .pin.hm.s-coming:not(.dot)::before,#pins .pin.hm.s-out:not(.dot)::before{content:"";position:absolute;top:-4px;left:-4px;width:9px;height:9px;border-radius:50%;border:1.5px solid #fff}
+#pins .pin.hm.s-coming::before{background:var(--come)}#pins .pin.hm.s-out::before{background:var(--out)}
+#list .vrow.hm .num{background:var(--hc);border-color:var(--hc);color:#fff}
+.byl{color:var(--mute)}
+.byl i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:0}
+.hchip{display:inline-flex;align-items:center;gap:6px;margin:0 8px 6px 0;padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-size:14px;font-weight:600}
+.hchip i{width:12px;height:12px;border-radius:50%}
+.fbx{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.fbx h4{margin:0 0 8px;font-size:15px}
+.lnk{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.lnk input{flex:1;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:14px;background:var(--card)}
+.pill{cursor:pointer}
+.pill.off i{background:#ff7b6e}.pill.wait i{background:#9fb3aa}
+body.view #menu,body.view .ci,body.view .ahb,body.view #v-due,body.view #v-who,body.view #hleg,body.view #relb{display:none!important}
+body.view [data-selmode]{display:none!important}
+.ldot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+body.view .catf{display:none!important}
+</style></head><body><div id="app"></div><div id="gate"><div class="gbox"><div class="glogo"></div><h2>Vendor Check-In</h2><p class="gmsg"><span class="spin"></span>Loading…</p></div></div><template id="shell">
+<style>
+.top{background:var(--pine);color:#fff;padding:10px max(3vw,12px) 10px;flex:none}
+.row{display:flex;align-items:center;gap:10px;max-width:1240px;margin:0 auto}
+.brand{flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;padding:0;cursor:pointer}
+h1{font:700 clamp(22px,5.6vw,28px)/1.05 "Barlow Condensed",sans-serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand p{margin:0;font-size:13px;color:#cfe3d9}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #ffffff40;border-radius:99px;padding:5px 11px;font-size:13px;white-space:nowrap}
+.pill i{width:9px;height:9px;border-radius:50%;background:#9fb3aa}
+.pill.live i{background:#4ade80}.pill.saving i{background:var(--come)}.pill.err i,.pill.ro i{background:#ff7b6e}
+.icon{width:44px;height:44px;border-radius:12px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;font-size:22px;line-height:1;flex:none}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:1240px;margin:10px auto 0}
+.chip{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px;border-radius:12px;border:2px solid transparent;background:#ffffff17;color:#fff;text-align:left}
+.chip i{flex:none;width:16px;height:16px;border-radius:5px;border:2px solid #0004}
+.chip b{font:700 24px/1 "Barlow Condensed",sans-serif}
+.chip span{font-size:13px;font-weight:600;line-height:1.1}
+.chip[aria-pressed=true]{background:#fff;color:var(--pine);border-color:#fff}
+.i-open{background:var(--open)}.i-here{background:var(--here)}.i-coming{background:var(--come)}.i-out{background:var(--out)}
+@media(max-width:520px){.chip{flex-direction:column;align-items:flex-start;gap:2px;padding:5px 8px}.chip i{position:absolute;opacity:0}.chip b::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:2px;background:var(--c)}.chip span{font-size:12px}}
+.bar{display:flex;gap:8px;align-items:center;max-width:1240px;margin:0 auto;padding:8px max(3vw,12px);flex:none;width:100%;border-bottom:1px solid var(--line)}
+.bar input{flex:1;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;background:var(--card)}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:none}
+.seg button{min-height:42px;padding:0 14px;border:0;background:var(--card);font-weight:600;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+@media(max-width:400px){.seg button{padding:0 10px}}
+.seg button[aria-pressed=true]{background:var(--pine);color:#fff}
+@media(max-height:520px){.top{padding-top:6px;padding-bottom:6px}h1{font-size:20px}.brand p{display:none}.icon{width:40px;height:40px}.chips{margin-top:6px}.chip{min-height:36px;padding:2px 8px;flex-direction:row;align-items:center}.chip b{font-size:20px}.bar{padding-top:5px;padding-bottom:5px}.bar input{height:38px}.seg button{min-height:36px}}
+</style>
+<header class="top"><div class="row"><button class="brand" id="evbtn" aria-label="Market days"><h1 id="ev-n">Christmas Fest</h1><p id="ev-d">Vendor check-in</p></button><span class="pill" id="sync"><i></i><span>Connecting…</span></span><button class="icon" id="menu" aria-label="More options">⋯</button></div><div class="chips" id="chips"><button class="chip" data-f="open" style="--c:var(--open)" aria-pressed="false"><i class="i-open"></i><b id="c-open">0</b><span>Unchecked</span></button><button class="chip" data-f="here" style="--c:var(--here)" aria-pressed="false"><i class="i-here"></i><b id="c-here">0</b><span>Here</span></button><button class="chip" data-f="coming" style="--c:var(--come)" aria-pressed="false"><i class="i-coming"></i><b id="c-coming">0</b><span>Coming</span></button><button class="chip" data-f="out" style="--c:var(--out)" aria-pressed="false"><i class="i-out"></i><b id="c-out">0</b><span>Not here</span></button></div></header>
+<div class="bar"><div class="qw"><input type="search" id="q" placeholder="Tent # or vendor name" aria-label="Find a tent or vendor" enterkeyhint="search" autocomplete="off"><button class="qx" id="qx" type="button" aria-label="Clear search" hidden>×</button></div><div class="seg" role="group" aria-label="View"><button id="v-map" aria-pressed="true">Map</button><button id="v-list" aria-pressed="false">List</button><button id="v-due" aria-pressed="false" aria-label="Unpaid vendors"><span class="usd">$</span><span id="c-due">0</span></button></div><button class="whob" id="v-who" aria-pressed="false" aria-label="Color tents by the helper who checked them in" title="Color by helper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.3.1 4 1.7 4.5 4.3"/></svg></button></div><div class="hleg" id="hleg" hidden></div>
+
+<style>
+.stage{position:relative;flex:1;min-height:0}
+#vp{position:absolute;inset:0;overflow:hidden;background:#1f2a26;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#vp.grabbing{cursor:grabbing}
+#layer{position:absolute;left:0;top:0;width:1320px;height:1192px;transform-origin:0 0;will-change:transform}
+#layer img{position:absolute;display:block;pointer-events:none;-webkit-user-drag:none}
+#base{left:0;top:0;width:1320px;height:1192px}
+#hi{opacity:0;transition:opacity .25s;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent),linear-gradient(transparent,#000 5%,#000 95%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent),linear-gradient(transparent,#000 5%,#000 95%,transparent);mask-composite:intersect}
+#pins{position:absolute;inset:0;pointer-events:none;--h:24px;--fs:12px;--d:8px}
+.pin{position:absolute;left:0;top:0;display:grid;place-items:center;height:var(--h);min-width:var(--h);padding:0 5px;border-radius:7px;border:1.5px solid #0009;font:700 var(--fs)/1 "Barlow Condensed",sans-serif;box-shadow:0 1px 3px #0007;white-space:nowrap;pointer-events:none}
+.pin.dot{height:var(--d);min-width:var(--d);width:var(--d);padding:0;border-radius:50%;font-size:0;border:1.5px solid #000b;z-index:0;box-shadow:none}
+.pin:not(.dot){z-index:1}
+.pin.s-open{background:var(--open);color:var(--openink)}
+.pin.s-here{background:var(--here);color:#fff;border-color:#063d1b}
+.pin.s-coming{background:var(--come);color:#1d1600;border-color:#6b4d00}
+.pin.s-out{background:var(--out);color:#fff;border-color:#5c0b0b}
+.pin.dim{opacity:.45;filter:grayscale(1)}
+.pin.hit{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--pine),0 2px 8px #000a;z-index:3}
+.pin.drag{box-shadow:0 0 0 3px var(--come),0 6px 14px #000a;z-index:4}
+.pin.usd:not(.dot)::after{content:"$";position:absolute;top:-7px;right:-7px;width:15px;height:15px;border-radius:50%;background:var(--due);color:#fff;border:1.5px solid #fff;font:700 10px/12px Barlow,sans-serif;text-align:center}
+.pin.flag::after{content:"";position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:#2563eb;border:1.5px solid #fff}
+.ctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:5}
+.ctl button{width:46px;height:46px;border-radius:12px;border:0;background:#fffffff0;color:#13231d;font-size:24px;font-weight:600;box-shadow:0 2px 8px #0005}
+.areas{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;overflow-x:auto;padding:10px 12px calc(12px + env(safe-area-inset-bottom));z-index:5;scrollbar-width:none}
+.areas button{flex:none;min-height:44px;padding:5px 14px;border-radius:12px;border:0;background:#fffffff2;color:#13231d;text-align:left;font-weight:700;font-size:15px;line-height:1.15;box-shadow:0 2px 8px #0005}
+.areas small{display:block;font-weight:500;font-size:12px;color:#55665f}
+.banner{position:absolute;left:12px;top:12px;right:70px;z-index:5;background:var(--come);color:#1d1600;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:600;box-shadow:0 2px 8px #0005}
+.banner button{margin-left:6px;min-height:32px;border-radius:8px;border:0;background:#1d1600;color:#fff;padding:0 10px;font-weight:700}
+@media(max-height:520px){.areas{padding-top:6px;padding-bottom:8px}.areas button{min-height:38px;padding:3px 12px;font-size:14px}.areas small{display:none}.ctl{top:8px;gap:6px}.ctl button{width:40px;height:40px;font-size:20px}}
+</style>
+<div class="stage" id="mapview"><div id="vp" aria-label="Market map. Drag to move, pinch or scroll to zoom."><div id="layer"><img id="base" alt="" draggable="false"><img id="hi" alt="" draggable="false"></div><div id="pins"></div></div><div class="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Show all tents">⤢</button></div><div class="banner rel" id="relb" hidden><span id="relb-t"></span><button id="relb-go">Fill spots</button><button id="relb-x" aria-label="Dismiss">×</button></div><div class="banner" id="banner" hidden>Edit layout: drag a tent to move it, tap one to rename or remove it.<button id="add">+ Tent</button><button id="done">Done</button></div><div class="areas" id="areas"></div></div>
+
+<style>
+#listview,.lv{flex:1;min-height:0;overflow:auto;padding:0 max(3vw,12px) 30px;-webkit-overflow-scrolling:touch}
+#listview>div,.lv>div{max-width:1240px;margin:0 auto}
+.dsum{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:16px 0 12px}
+.dsum b{font:700 40px/1 "Barlow Condensed",sans-serif;color:var(--due)}
+.dsum span{color:var(--mute)}
+.dsum .btn{margin-left:auto}
+.drow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
+.drow .tn{font:700 28px/1 "Barlow Condensed",sans-serif;text-align:center;border-radius:10px;padding:8px 0;border:2px solid var(--line)}
+.drow .tn.s-here{background:var(--here);border-color:var(--here);color:#fff}.drow .tn.s-coming{background:var(--come);border-color:var(--come);color:#1d1600}.drow .tn.s-out{background:var(--out);border-color:var(--out);color:#fff}
+.drow .who{min-width:0;text-align:left;background:none;border:0;padding:0}
+.drow .who strong{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow .who small{color:var(--mute);font-size:14px}
+.drow .amtv{font:700 20px/1 "Barlow Condensed",sans-serif;color:var(--due);margin-right:4px}
+.drow .paid{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--here);background:transparent;color:var(--here);font-weight:700;white-space:nowrap}
+.drow .r{display:flex;align-items:center;gap:8px}
+@media(max-width:480px){.drow{grid-template-columns:48px minmax(0,1fr)}.drow .r{grid-column:2;justify-content:space-between}}
+h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:18px 0 10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+h2 small{font:500 14px Barlow,sans-serif;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:84px;padding:8px 10px;border-radius:14px;border:2px solid var(--line);text-align:left;background:var(--card)}
+.tile .num{font:700 28px/1 "Barlow Condensed",sans-serif}
+.tile .nm,.tile .st{font-size:13px;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .nm{font-weight:600}.tile .st{margin-top:auto;color:var(--mute)}
+.tile.s-here{background:var(--here);border-color:var(--here);color:#fff}.tile.s-here .st{color:#e3f7ea}
+.tile.s-coming{background:var(--come);border-color:var(--come);color:#1d1600}.tile.s-coming .st{color:#3d2e00}
+.tile.s-out{background:var(--out);border-color:var(--out);color:#fff}.tile.s-out .st{color:#ffe1e1}
+.tile.dim{opacity:.3}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+@media(max-width:520px){.grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}.tile{min-height:76px;padding:6px 8px}.tile .num{font-size:24px}}
+</style>
+<div id="listview" hidden><div id="list"></div></div><div id="dueview" class="lv" hidden><div id="due"></div></div>
+
+<style>
+.scrim{position:fixed;inset:0;background:#0009;z-index:20;display:none;align-items:flex-end;justify-content:center}
+.scrim.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.4}}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet h3{font:700 34px/1 "Barlow Condensed",sans-serif;margin:0 0 2px}
+.meta{color:var(--mute);font-size:14px;margin:0 0 14px}
+.sts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.sts button{min-height:66px;border-radius:14px;border:3px solid transparent;font:700 21px/1.1 "Barlow Condensed",sans-serif}
+.sts [data-s=here]{background:var(--here);color:#fff}.sts [data-s=coming]{background:var(--come);color:#1d1600}.sts [data-s=out]{background:var(--out);color:#fff}
+.sts button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
+.clear{display:block;width:100%;min-height:44px;margin-bottom:14px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--mute);font-weight:600}
+.fld{display:block;margin-bottom:12px;font-weight:600;font-size:15px}
+.fld input,.fld textarea,.fld select{display:block;width:100%;margin-top:4px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;font-weight:400;background:var(--card)}
+.fld textarea{min-height:60px;resize:vertical}
+.fld.big input{font-size:19px;font-weight:600;min-height:52px}
+.pay{display:flex;gap:10px;align-items:stretch;margin-bottom:14px}
+#sh-u{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:17px;flex:none}
+#sh-u b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--line);color:var(--mute);font-size:17px}
+#sh-u[aria-pressed=true]{border-color:var(--due);background:var(--duebg);color:var(--dueink)}
+#sh-u[aria-pressed=true] b{background:var(--due);color:#fff}
+.amt{flex:1;display:flex;flex-direction:column;font-weight:600;font-size:13px;color:var(--mute)}
+.amt input{flex:1;min-height:34px;margin-top:2px;border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:16px;background:var(--card);color:var(--ink)}
+.usd{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:4px;border-radius:50%;background:var(--due);color:#fff;font:700 12px/1 Barlow,sans-serif;font-style:normal;vertical-align:1px}
+.sh-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:99px;font-size:13px;font-weight:700}
+.tag.late{background:var(--out);color:#fff}
+.tag.tier{background:var(--duebg);color:var(--dueink);border:1px solid var(--due)}
+.methods{margin:-4px 0 14px}.methods>span{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px}
+.mrow button{min-height:44px;border-radius:10px;border:2px solid var(--here);background:transparent;color:var(--here);font-weight:700;font-size:14px}
+.pays{margin:-6px 0 10px}.pays:empty{display:none}
+.payl{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--here) 14%,transparent);margin-bottom:6px;font-size:14px;font-weight:600}
+.payl span{flex:1}
+.payl button,.x{min-width:36px;min-height:36px;border:0;border-radius:8px;background:transparent;color:var(--mute);font-size:20px}
+.sec{border:1px solid var(--line);border-radius:12px;padding:10px 12px 4px;margin-bottom:14px}
+.sec h4,.h4{margin:0 0 6px;font-size:15px}
+.h4{margin:18px 0 8px}
+.ck label{display:flex;align-items:center;gap:10px;min-height:42px;font-size:15px;border-top:1px solid var(--line)}
+.ck label:first-child{border-top:0}
+.ck input{width:22px;height:22px;accent-color:var(--here);flex:none}
+.calls{display:flex;gap:8px;align-items:center;margin:-4px 0 14px;flex-wrap:wrap}
+.calls a{text-decoration:none;color:var(--ink)}
+.calls span{color:var(--mute);font-size:14px}
+.lkinfo{display:flex;align-items:center;gap:10px;justify-content:space-between;background:color-mix(in srgb,var(--come) 18%,transparent);border-radius:12px;padding:8px 12px;margin:0 0 14px;font-weight:600;font-size:14px}
+.hist{font-size:14px;color:var(--mute);margin:0 0 14px}
+.mh{margin:16px 0 2px;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--mute)}
+.wfull{width:100%;margin-bottom:12px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rrow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.rrow .tn{font:700 26px/1 "Barlow Condensed",sans-serif;text-align:center;border-radius:10px;padding:8px 0;border:2px solid var(--line)}
+.rrow .tn.s-out{background:var(--out);border-color:var(--out);color:#fff}
+.rrow strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rrow small{color:var(--mute)}
+.rrow .move{grid-column:1/-1;margin:0}
+.grp{display:flex;flex-wrap:wrap;gap:6px}
+.grp button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.grp button[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:#fff}
+.note{font-size:13px;color:var(--mute)}
+.rep h4{margin:18px 0 6px;font-size:16px}
+.rep ul{margin:0;padding-left:18px}.rep li{margin:2px 0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kpis div{border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.kpis b{display:block;font:700 26px/1 "Barlow Condensed",sans-serif}
+.kpis span{font-size:13px;color:var(--mute)}
+.rep details{margin-top:14px}.rep summary{cursor:pointer;font-weight:700;min-height:36px}
+.rep table{width:100%;border-collapse:collapse;font-size:14px}.rep td,.rep th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}.rep td.n,.rep th.n{text-align:right}
+.logl div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.logl time{color:var(--mute);font-size:13px}.logl small{grid-column:2;color:var(--mute)}
+.evr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.evr div{flex:1;min-width:0}.evr strong{display:block}.evr small{color:var(--mute)}
+.coll{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.coll span{padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--here) 16%,transparent);font-weight:600;font-size:14px}
+.catf{min-height:44px;border-radius:12px;border:0;background:#fffffff2;color:#13231d;font-weight:700;padding:0 10px;box-shadow:0 2px 8px #0005;flex:none}
+.lv .catf,#listview .catf{border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:none;margin-top:12px}
+.banner.rel{background:#fff;color:#13231d;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.banner.rel span{flex:1;min-width:140px}
+.banner.rel #relb-go{background:var(--out)}
+.banner.rel #relb-x{background:transparent;color:#13231d;font-size:20px;margin-left:0}
+@media(max-width:480px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.three{grid-template-columns:minmax(0,1fr)}}
+.payrow{grid-column:1/-1;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:6px}.payrow .amt{flex:0 0 110px}.payrow .amt.nt{flex:1 1 160px}.payrow .mrow{flex:1;min-width:200px}
+.tm{padding:0;margin-bottom:14px}
+.tm summary{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 14px;cursor:pointer;list-style:none;font-weight:700;font-size:15px}
+.tm summary::-webkit-details-marker{display:none}
+.tm summary b{margin-left:auto;font-weight:600;font-size:14px;color:var(--mute);text-align:right}
+.tm[open] summary .chev{transform:rotate(90deg)}
+.tmb{padding:2px 14px 6px;border-top:1px solid var(--line)}
+.tmb .fld{margin:10px 0 12px}
+.tml{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.lseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.lseg button{min-height:46px;border:0;background:var(--card);font-weight:700;font-size:14px;padding:0 4px}
+.lseg button+button{border-left:1px solid var(--line)}
+.lseg button[aria-pressed=true]{background:var(--pine);color:#fff}
+.lseg button[data-lo=late][aria-pressed=true]{background:var(--out)}
+.lseg button[data-lo=on][aria-pressed=true]{background:var(--here)}
+.selb{min-height:42px}.selb[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:#fff}
+.ah{align-items:center}.ahb{margin-left:auto;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:600 14px Barlow,sans-serif}
+.ahb.go{border:2px solid var(--here);color:var(--here);font-weight:700}
+.ckb{flex:none;align-self:center;margin-right:14px;width:28px;height:28px;border-radius:8px;border:2px solid var(--mute);display:grid;place-items:center;font-weight:800;color:#fff}
+.ckb.on{background:var(--pine);border-color:var(--pine)}
+.vrow.pick{border-color:var(--pine);box-shadow:0 0 0 2px var(--pine) inset}
+.bulk{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.bulk .bn{font-weight:800;font-size:17px;margin-right:auto}
+.bacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+.bacts .btn{padding:0 6px;font-size:15px}
+.bacts .bh{background:var(--here);border-color:var(--here);color:#fff}.bacts .bc{background:var(--come);border-color:var(--come);color:#1d1600}.bacts .bo{background:var(--out);border-color:var(--out);color:#fff}
+.ltools .catf{flex:1 1 180px}
+.selb{padding:0 14px}
+.zm button{min-width:42px;font-size:22px;font-weight:700;padding:0}.zm button:disabled{opacity:.35}
+.vrow .okt{display:inline}
+[data-den="1"] .rows{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:4px}
+[data-den="1"] .vrow{min-height:40px;border-radius:10px}
+[data-den="1"] .rmain{padding:3px 8px;gap:10px}
+[data-den="1"] .vrow .num{min-width:40px;height:32px;font-size:19px;border-radius:8px}
+[data-den="1"] .rt strong{font-size:15px;-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;display:block}
+[data-den="1"] .rt small{display:none}
+[data-den="1"] .okk{margin-right:10px;font-size:14px}
+[data-den="1"] .okt,[data-den="2"] .okt{display:none}
+[data-den="2"] .rows{grid-template-columns:repeat(auto-fill,minmax(min(48%,170px),1fr));gap:3px 6px}
+[data-den="2"] .vrow{min-height:32px;border-radius:8px}
+[data-den="2"] .rmain{padding:2px 6px;gap:7px}
+[data-den="2"] .vrow .num{min-width:34px;height:26px;font-size:16px;border-radius:6px;border-width:1.5px;padding:0 3px}
+[data-den="2"] .rt strong{font-size:13px;line-height:1.2;-webkit-line-clamp:2;white-space:normal;display:-webkit-box}
+[data-den="2"] .rt small{display:none}
+[data-den="2"] .okk{margin-right:6px;font-size:13px}
+[data-den="2"] .usd{width:14px;height:14px;font-size:10px}
+[data-den="1"] .ckb,[data-den="2"] .ckb{width:22px;height:22px;margin-right:8px;border-radius:6px;font-size:13px}
+[data-den="1"] .vrow.islate .num,[data-den="2"] .vrow.islate .num{box-shadow:inset 0 -4px 0 var(--out)}
+[data-den="1"] h2,[data-den="2"] h2{font-size:19px;margin:12px 0 6px}
+[data-den="2"] .ros-h{min-height:40px;font-size:14px}
+.repl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;margin-bottom:10px;border-radius:14px;border:0;background:#2563eb;color:#fff;font:700 19px/1.1 "Barlow Condensed",sans-serif}
+.repl span{font-size:20px}
+.ck label.lateck{color:var(--out);font-weight:700}
+.ck .lateck input{accent-color:var(--out)}
+.kq{margin-bottom:6px}.kq input{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;background:var(--card)}
+.kh{margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--mute)}
+.kit{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:54px;padding:8px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left}
+.kit strong{font-size:16px}.kit small{color:var(--mute);font-size:13px}
+.kit.new{border-style:dashed}
+.kit:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.move{display:flex;gap:8px;align-items:flex-end;margin-bottom:14px}.move .fld{flex:1;margin:0}
+.wide{max-width:760px}
+#imp-t{display:block;width:100%;min-height:150px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--card);margin-bottom:10px}
+.opt{display:flex;gap:10px;align-items:center;min-height:40px;font-size:15px}.opt input{width:20px;height:20px;accent-color:var(--here);flex:none}
+.sum{font-weight:700;margin:10px 0 6px}
+.prev{border:1px solid var(--line);border-radius:12px;max-height:38dvh;overflow:auto;margin-bottom:14px}
+.pr{display:grid;grid-template-columns:64px minmax(0,1fr);gap:2px 10px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:15px}
+.pr:last-child{border-bottom:0}
+.pr b{font:700 20px/1.1 "Barlow Condensed",sans-serif;grid-row:span 2}
+.pr small{grid-column:2;color:var(--mute);font-size:13px}
+.pr.off{opacity:.5}.pr.off span{text-decoration:line-through}.pr{cursor:pointer}
+.pr.warn small{color:light-dark(#9a5b00,#ffc861)}.pr.bad small{color:var(--out)}
+.ros{display:flex;flex-wrap:wrap;gap:8px}
+.ros button{min-height:44px;padding:4px 14px;border-radius:12px;border:1px dashed var(--mute);background:var(--card);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}
+.sheet.edit .sts,.sheet.edit .clear,.sheet.edit .vend{display:none}
+.sheet:not(.edit) .ed{display:none}
+.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;white-space:nowrap}
+.btn.pri{background:var(--pine);border-color:var(--pine);color:#fff}
+.btn.del{color:var(--out);border-color:var(--out);margin-right:auto}
+.mitem{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:8px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-weight:600;font-size:17px}
+.mitem small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.mitem input{width:22px;height:22px;accent-color:var(--here);flex:none}
+#copybox{width:100%;min-height:150px;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:14px;background:var(--card)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));width:max-content;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-weight:600;z-index:30;max-width:92vw;display:none;box-shadow:0 4px 14px #0006}
+.toast.on{display:flex}
+.toast{align-items:center;gap:12px}
+.toast button{flex:none;min-height:36px;padding:0 14px;border-radius:9px;border:0;background:var(--come);color:#1d1600;font-weight:800}
+.qw{position:relative;flex:1;min-width:0}.qw input{width:100%;padding-right:44px}
+.qx{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;background:none;color:var(--mute);font-size:24px}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.sheet{position:relative;padding-bottom:0}
+.sheet h3{padding-right:52px}
+.shx{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font-size:24px;line-height:1;z-index:4}
+.grab{height:6px;margin-bottom:12px;touch-action:none}
+.sheet>.acts:last-child{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:14px -18px 0;padding:10px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.sheet.noanim{animation:none}
+.sheet:not(.edit) #sh-c{display:none}
+@media(min-width:700px) and (min-height:600px){.scrim{align-items:center;padding:24px}.sheet{border-radius:20px;max-height:88dvh}.sheet>.acts:last-child{padding-bottom:14px}}
+.ltools{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;background:var(--bg)}
+.ltools .catf{margin:0;min-height:42px}
+.seg.sm button{min-height:40px;padding:0 12px;font-size:15px}
+.ros-box{border:1px dashed var(--mute);border-radius:14px;margin:2px 0 12px}
+.ros-h{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 14px;border:0;background:none;text-align:left;font-weight:700;font-size:16px}
+.ros-h b{background:var(--line);border-radius:99px;padding:1px 9px;font-size:14px}
+.ros-h small{margin-left:auto;font-weight:500;color:var(--mute);font-size:13px;text-align:right}
+.chev{display:inline-block;transition:transform .15s;font-size:24px;line-height:1;width:14px}
+.ros-h[aria-expanded=true] .chev{transform:rotate(90deg)}
+.ros-box .ros{padding:0 12px 12px}
+.vrow.dim{opacity:.35}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:8px}
+.vrow{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;min-height:62px}
+.rmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:8px 10px;border:0;background:none;text-align:left;color:inherit}
+.rmain:active{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.vrow .num{flex:none;min-width:48px;height:44px;padding:0 6px;display:grid;place-items:center;border-radius:10px;font:700 24px/1 "Barlow Condensed",sans-serif;border:2px solid #b9c4bf;background:#fff;color:#13231d}
+.vrow.s-here .num{background:var(--here);border-color:var(--here);color:#fff}
+.vrow.s-coming .num{background:var(--come);border-color:var(--come);color:#1d1600}
+.vrow.s-out .num{background:var(--out);border-color:var(--out);color:#fff}
+.rt{min-width:0;display:flex;flex-direction:column;gap:2px}
+.rt strong{font-size:16px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.rt small{font-size:13px;color:var(--mute)}
+.rt em{font-style:normal;color:var(--mute);font-weight:500}
+.lt{color:var(--out);font-weight:700}
+.ci{flex:none;align-self:center;margin-right:8px;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--here);background:transparent;color:var(--here);font-weight:700;white-space:nowrap}
+.ci:active{background:var(--here);color:#fff}
+.okk{flex:none;align-self:center;margin-right:14px;color:var(--here);font-weight:700;white-space:nowrap;font-size:15px}
+</style>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="grab"></div><div class="sh-head"><h3 id="sh-t">Tent</h3><span class="tag late" id="sh-late" hidden>Late</span><span class="tag tier" id="sh-tier" hidden></span></div><p class="meta" id="sh-m"></p><div class="vend"><label class="fld big">Vendor name<input id="sh-n" maxlength="90" autocomplete="off" list="names" placeholder="Type or pick a vendor"></label></div><div class="sts" id="sh-s"><button data-s="here">Here</button><button data-s="coming">Coming</button><button data-s="out">Not here</button></div><button class="repl" id="sh-rep" type="button"><span aria-hidden="true">⇄</span> Replace vendor…</button><button class="clear" id="sh-clear">Clear status (back to white)</button><details class="sec tm" id="sh-tm" hidden><summary><span class="chev">›</span><span>Arrival time</span><b id="sh-tms"></b></summary><div class="tmb"><label class="fld">Checked in at<input type="time" id="sh-at" autocomplete="off"></label><p class="note" id="sh-tmn"></p></div></details><div class="vend"><div class="pay"><button type="button" id="sh-u" aria-pressed="false"><b>$</b><span>Paid</span></button><label class="amt" id="sh-amtw" hidden>Amount due<input id="sh-amt" inputmode="decimal" maxlength="10" placeholder="0.00" autocomplete="off"></label></div><label class="fld" id="sh-dnw" hidden>Note: what it's for<input id="sh-dn" maxlength="60" autocomplete="off" placeholder="Booth fee, check #1042, half paid…"></label><div class="methods" id="sh-meth" hidden><span>Took payment? Tap how they paid:</span><div class="mrow" id="sh-mrow"></div></div><div class="pays" id="sh-pays"></div><div class="sec"><h4>Setup checklist</h4><div class="ck" id="sh-ck"></div></div><label class="fld">Category<select id="sh-cat" autocomplete="off"></select></label><label class="fld">Phone<input id="sh-p" maxlength="30" inputmode="tel" autocomplete="off"></label><div class="calls" id="sh-calls" hidden><a class="btn" id="sh-call" href="#">Call</a><a class="btn" id="sh-text" href="#">Text</a><span id="sh-pnum"></span></div><label class="fld">Notes<textarea id="sh-x" maxlength="300"></textarea></label><p class="lkinfo" id="sh-lki" hidden><span id="sh-lkt"></span><button class="btn" id="sh-unlk">Unlink</button></p><div class="move" id="sh-lkrow"><label class="fld">Link with another tent (for x2 spaces)<input id="sh-lk" maxlength="6" autocomplete="off" placeholder="Tent #"></label><button class="btn" id="sh-lkb">Link</button></div><div class="move"><label class="fld">Move this vendor to tent<input id="sh-mv" maxlength="6" autocomplete="off" placeholder="Tent #"></label><button class="btn" id="sh-mvb">Move</button></div><p class="hist" id="sh-hist"></p></div><datalist id="names"></datalist><div class="two ed"><label class="fld">Tent number<input id="sh-l" maxlength="6" autocomplete="off"></label><label class="fld">Area<select id="sh-sec"></select></label></div><div class="acts"><button class="btn del ed" id="sh-del">Remove tent</button><button class="btn" id="sh-c">Close</button><button class="btn pri" id="sh-ok">Save</button></div></div></div>
+<div class="scrim" id="msheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-t"><div class="grab"></div><h3 id="m-t">Menu</h3><p class="mh">Market morning</p><button class="mitem" id="m-rel"><span>Fill open spots<small id="m-rel-s">No-shows and empty tents, with your standby vendors</small></span>›</button><button class="mitem" id="m-txt"><span>Text vendors<small>Copy phone numbers for a group, or open Messages</small></span>›</button><button class="mitem" id="m-rep"><span>End-of-day report<small>Attendance, money, late arrivals and checklist gaps</small></span>›</button><p class="mh">Vendors</p><button class="mitem" id="m-imp"><span>Import vendor list<small>Paste names and tent numbers to fill in every tent at once</small></span>›</button><button class="mitem" id="m-ros"><span id="m-ros-t">Unassigned vendors<small>Vendors on your list without a tent yet</small></span>›</button><button class="mitem" id="m-copy"><span>Copy status list<small>A text list of who is here, coming and missing</small></span>›</button><textarea id="copybox" readonly hidden aria-label="Status list"></textarea><p class="mh">Market</p><button class="mitem" id="m-days"><span>Market days<small id="m-days-s">Switch market, or start a new one from this list</small></span>›</button><button class="mitem" id="m-log"><span>Activity log<small>Who changed what, and when</small></span>›</button><button class="mitem" id="m-set"><span>Settings<small>Arrival and setup times, checklist, your name</small></span>›</button><button class="mitem" id="m-edit"><span>Edit layout<small>Move, add, rename or remove tents on the map</small></span>›</button><label class="mitem"><span>Quick tap<small>Each tap on a tent steps it: white → Here → Coming → Not here → white</small></span><input type="checkbox" id="quick"></label><button class="mitem" id="m-reset"><span>Reset all statuses<small>Every tent back to white and checklists cleared. Names and payments stay.</small></span>›</button><div class="acts" style="margin-top:14px"><button class="btn" id="m-close">Close</button></div></div></div>
+<div class="scrim" id="rsheet"><div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="r-t"><div class="grab"></div><h3 id="r-t">Fill open spots</h3><p class="meta" id="r-m"></p><button class="btn wfull" id="r-sweep">Mark unchecked vendors Not here</button><div id="r-list"></div><div class="acts"><button class="btn" id="r-c">Close</button></div></div></div>
+<div class="scrim" id="tsheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-t"><div class="grab"></div><h3 id="t-t">Text vendors</h3><p class="meta">Pick a group. Copy the numbers into a group text, or open Messages with them filled in.</p><div class="grp" id="t-grp"></div><p class="sum" id="t-sum"></p><div class="acts"><button class="btn" id="t-copy">Copy numbers</button><a class="btn pri" id="t-open" href="#">Open Messages</a></div><p class="note" id="t-miss"></p><div class="acts"><button class="btn" id="t-c">Close</button></div></div></div>
+<div class="scrim" id="psheet"><div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="p-t"><div class="grab"></div><h3 id="p-t">End-of-day report</h3><div id="p-body" class="rep"></div><div class="acts"><button class="btn" id="p-c">Close</button><button class="btn pri" id="p-copy">Copy report</button></div></div></div>
+<div class="scrim" id="dsheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="d-t"><div class="grab"></div><h3 id="d-t">Market days</h3><p class="meta">Each market keeps its own check-ins, payments and log. The map layout is shared.</p><div id="d-list"></div><h4 class="h4">Start a new market day</h4><div class="two"><label class="fld">Name<input id="d-name" maxlength="60" placeholder="Grinchmas on the River"></label><label class="fld">Date<input id="d-date" type="date"></label></div><label class="opt"><input type="checkbox" id="d-copy" checked>Copy this market's vendors and tent spots</label><div class="acts"><button class="btn" id="d-c">Close</button><button class="btn pri" id="d-new">Create</button></div></div></div>
+<div class="scrim" id="gsheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="g-t"><div class="grab"></div><h3 id="g-t">Settings</h3><div class="two"><label class="fld">Market name<input id="g-name" maxlength="60"></label><label class="fld">Date<input id="g-date" type="date"></label></div><div class="three"><label class="fld">Arrive by<input id="g-arr" type="time"></label><label class="fld">Release no-shows<input id="g-rel" type="time"></label><label class="fld">Set up by<input id="g-set" type="time"></label></div><label class="opt"><input type="checkbox" id="g-auto">Flag late automatically after the arrive-by time (off: you tick Arrived late by hand)</label><label class="fld">Setup checklist (one item per line)<textarea id="g-ck" rows="4"></textarea></label><label class="fld">Your name (other helpers see it on check-ins and in the log)<input id="g-who" maxlength="30" placeholder="Helper"></label><div class="fbx"><h4>Share this board</h4><div class="lnk"><input id="g-l1" readonly aria-label="Helper link"><button class="btn" id="g-l1c" type="button">Copy</button></div><p class="gsmall">Helper link: they open it and type the board PIN once.</p><div class="lnk"><input id="g-l2" readonly aria-label="View-only link"><button class="btn" id="g-l2c" type="button">Copy</button></div><p class="gsmall">View-only link: tent colors and vendor names only. No phones, money or PIN.</p><h4>Helpers on this board</h4><div id="g-helpers"></div><button class="btn del" id="g-leave" type="button">Sign this phone out of the board</button></div><div class="acts"><button class="btn" id="g-c">Cancel</button><button class="btn pri" id="g-ok">Save</button></div></div></div>
+<div class="scrim" id="lsheet"><div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="l-t"><div class="grab"></div><h3 id="l-t">Activity log</h3><p class="meta" id="l-m"></p><div id="l-list" class="logl"></div><div class="acts"><button class="btn" id="l-c">Close</button></div></div></div>
+<div class="scrim" id="isheet"><div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="i-t"><div class="grab"></div><h3 id="i-t">Import vendor list</h3><p class="meta">Paste a list from a text, email or spreadsheet, one vendor per line. Put the tent number before or after the name, like "12 Betty's Bakes", "Betty's Bakes - Booth 12" or two spreadsheet columns. Vendors with no tent number go to the unassigned list so you can place them later.</p><textarea id="imp-t" placeholder="12  Betty's Bakes&#10;Booth 14 - Sunrise Honey  386-555-0142&#10;Coastal Candles, 15&#10;Seaside Soaps"></textarea><label class="opt"><input type="checkbox" id="imp-lead" checked>A number at the start of a line is the tent number</label><label class="opt"><input type="checkbox" id="imp-over">Replace vendor names already on tents</label><div id="imp-prev"></div><div class="acts"><button class="btn" id="imp-c">Cancel</button><button class="btn pri" id="imp-ok" disabled>Import</button></div></div></div>
+<div class="scrim" id="asheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="a-t"><div class="grab"></div><h3 id="a-t">Vendor</h3><p class="meta" id="a-m">Not placed in a tent yet.</p><div class="move"><label class="fld">Put in tent<input id="a-tent" maxlength="6" autocomplete="off" placeholder="Tent #"></label><button class="btn pri" id="a-ok">Place</button></div><div class="acts"><button class="btn del" id="a-del">Remove from list</button><button class="btn" id="a-c">Close</button></div></div></div>
+<div class="scrim" id="cf"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cf-t"><div class="grab"></div><h3 id="cf-t">Reset all statuses?</h3><p class="meta">Every tent goes back to white and checklists are cleared. Vendor names, phones, unpaid flags, payments and the layout stay. To start a fresh market, use Market days instead.</p><div class="acts"><button class="btn" id="cf-no">Keep</button><button class="btn pri" id="cf-yes">Reset statuses</button></div></div></div>
+<div class="scrim" id="ksheet"><div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="k-t"><div class="grab"></div><h3 id="k-t">Replace vendor</h3><p class="meta" id="k-m"></p><div class="qw kq"><input type="search" id="k-q" placeholder="Search, or type a new vendor's name" autocomplete="off" enterkeyhint="search"></div><label class="opt"><input type="checkbox" id="k-here" checked>Mark the new vendor Here</label><div id="k-list"></div><div class="acts"><button class="btn" id="k-c">Cancel</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+</template><script>window.__cfgErr=null;addEventListener("error",function(e){var t=e.target,f=(e.filename||"")+(t&&t.src||"");if(/firebase-config/.test(f))window.__cfgErr=e.message||"the file is missing";},true);</script><script src="firebase-config.js"></script><script src="fb.js"></script><script>
+{
+const IMG_BASE = 'full-map.webp', IMG_HI = 'coastline-lot.webp';
+const MW = 1320, MH = 1192, HI = [983.7, 264.9, 268.9, 247.3], MAXS = 4;
+const AREAS = [{id:'west', name:'Halifax Dr West'}, {id:'tiki', name:'Tiki Docks'}, {id:'east', name:'Halifax Dr East'}, {id:'coast', name:'Coastline Lot'}];
+const FULLDEF = {"1":[988,352],"2":[975,358],"3":[962,357],"4":[949,358],"5":[937,358],"6":[925,355],"7":[914,354],"8":[905,353],"9":[897,352],"10":[884,352],"11":[871,352],"12":[861,357],"13":[848,361],"14":[836,366],"15":[824,375],"16":[812,385],"17":[799,397],"18":[787,406],"19":[774,418],"20":[762,430],"21":[752,443],"22":[748,454],"23":[726,471],"24":[715,477],"25":[704,484],"26":[692,488],"27":[681,495],"28":[671,501],"29":[664,488],"30":[654,478],"31":[626,489],"32":[619,500],"33":[621,514],"34":[632,523],"35":[616,530],"71":[633,577],"72":[640,570],"73":[647,560],"74":[704,536],"75":[716,540],"76":[778,546],"77":[782,554],"T1":[744,554],"T2":[760,577],"T3":[776,605],"T4":[804,594],"T5":[816,618],"36":[600,536],"37":[589,542],"38":[579,545],"39":[571,553],"40":[561,557],"41":[541,561],"42":[531,567],"43":[520,572],"44":[509,578],"45":[493,587],"46":[480,592],"47":[469,597],"48":[456,603],"49":[443,610],"50":[429,616],"51":[416,622],"52":[405,626],"53":[392,633],"54":[382,638],"55":[358,640],"56":[345,641],"57":[330,643],"58":[317,646],"59":[303,649],"60":[290,653],"61":[279,659],"62":[266,665],"63":[255,671],"64":[228,684],"65":[219,691],"66":[210,699],"67":[198,704],"68":[186,710],"69":[169,716],"70":[153,724],"78":[1001.7,348.9],"79":[1013.8,344.5],"80":[1025.9,340.1],"81":[1038.0,335.7],"82":[1050.1,331.4],"83":[1062.2,327.0],"84":[1074.3,322.6],"85":[1086.4,318.2],"86":[1098.6,313.8],"87":[1110.7,309.4],"88":[1122.8,305.1],"89":[1134.9,300.7],"90":[1147.0,296.3],"91":[1159.1,291.9],"92":[1171.2,287.5],"93":[1183.3,283.2],"94":[1195.4,278.8],"100":[1143.8,332.1],"101":[1157.7,326.1],"102":[1171.5,320.1],"103":[1185.3,314.1],"95":[1024.0,383.7],"125":[1043.0,375.3],"96":[1059.3,366.9],"97":[1072.0,360.4],"98":[1085.0,354.2],"99":[1098.0,349.8],"124":[1106.1,360.9],"114":[1161.3,448.5],"113":[1172.1,444.4],"104":[1150.5,344.6],"105":[1155.3,354.2],"106":[1160.1,363.8],"107":[1164.9,373.4],"108":[1169.7,383.0],"109":[1174.5,392.6],"110":[1179.3,402.2],"111":[1184.1,411.8],"112":[1188.9,421.4],"123":[1099.6,387.3],"122":[1103.7,395.8],"121":[1107.9,404.4],"120":[1112.0,412.9],"119":[1116.1,421.5],"118":[1120.2,430.1],"117":[1124.3,438.6],"116":[1128.4,447.2],"115":[1132.5,455.7]};
+const LABEL = {open:'Unchecked', here:'Here', coming:'Coming', out:'Not here'};
+const NEXT = {open:'here', here:'coming', coming:'out', out:'open'};
+const LKEY = 'fest-checkin-v1';
+
+function defSec(id) {
+  if (/^T/.test(id)) return 'tiki';
+  const n = parseInt(id, 10);
+  return n <= 22 ? 'east' : n <= 43 ? 'tiki' : n <= 70 ? 'west' : n <= 77 ? 'tiki' : 'coast';
+}
+let S = {};
+let ME = {uid: '', name: '', color: ''};
+if (!S || typeof S !== 'object') S = {};
+if (!S.booths || typeof S.booths !== 'object') S.booths = {};
+if (!S.tents || typeof S.tents !== 'object') { S.tents = {}; Object.keys(FULLDEF).forEach(id => { S.tents[id] = {sec: defSec(id), l: id}; }); }
+Object.values(S.tents).forEach(t => { delete t.x; delete t.y; if (!AREAS.some(a => a.id === t.sec)) t.sec = 'coast'; });
+delete S.total; S.v = 3;
+if (!Array.isArray(S.roster)) S.roster = [];
+if (!Array.isArray(S.pay)) S.pay = [];
+if (!Array.isArray(S.log)) S.log = [];
+if (!S.events || typeof S.events !== 'object') S.events = {};
+if (!S.ev || typeof S.ev !== 'object') S.ev = {name: 'Christmas Fest', date: ''};
+if (!S.cur) S.cur = 'e1';
+S.cfg = Object.assign({arrive: '07:45', release: '08:00', setup: '08:30', checks: ['40 lb weights on each leg', 'Parked in a vendor lot', 'Set up by 8:30', 'Festive decor and dress']}, S.cfg || {});
+if (!Array.isArray(S.cfg.checks)) S.cfg.checks = [];
+S.v = 4;
+
+const app = document.getElementById('app');
+app.appendChild(document.getElementById('shell').content.cloneNode(true));
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sget = k => { try { return sessionStorage.getItem(LKEY + k); } catch (e) { return null; } };
+const sset = (k, v) => { try { if (v == null) sessionStorage.removeItem(LKEY + k); else sessionStorage.setItem(LKEY + k, v); } catch (e) {} };
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(LKEY + k); if (v === null) localStorage.removeItem(LKEY + k); else localStorage.setItem(LKEY + k, v); } catch (e) {} return null; };
+let listDen = Math.min(2, Math.max(0, +store('-den') || 0)), selMode = false, sel = new Set(), BASE = '', listSort = ['num', 'az', 'area'].includes(store('-sort')) ? store('-sort') : 'num', catF = '', relHide = false, payOpen = null, tGroup = 'coming', filter = null, mode = ['list','due'].includes(store('-mode')) ? store('-mode') : 'map', editMode = false, editing = null, timer = null, canWrite = true, hitId = null;
+
+const get = id => S.booths[id] || {};
+const money = v => { const n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; };
+const fmt = n => '$' + n.toLocaleString(undefined, {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2});
+const st = id => { const s = get(id).s; return LABEL[s] && s !== 'open' ? s : 'open'; };
+const clock = ms => ms ? new Date(ms).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : '';
+const num = id => { const n = parseFloat(S.tents[id].l); return isNaN(n) ? 1e9 : n; };
+const ids = () => Object.keys(S.tents).sort((a, b) => num(a) - num(b) || String(S.tents[a].l).localeCompare(String(S.tents[b].l)));
+const pos = id => { const t = S.tents[id]; return t.fx != null ? [t.fx, t.fy] : (FULLDEF[id] || [MW / 2, MH / 2]); };
+function put(id, patch, keepWho) {
+  const b = Object.assign({}, get(id), patch);
+  if ('s' in patch && !keepWho) { if (b.s && b.s !== 'open') { b.sb = ME.uid || null; b.sw = ME.name || null; } else { b.sb = null; b.sw = null; } }
+  if (b.s === 'open') delete b.s;
+  Object.keys(b).forEach(k => { if (b[k] === '' || b[k] == null) delete b[k]; });
+  if (Object.keys(b).length) S.booths[id] = b; else delete S.booths[id];
+}
+function setStatus(id, s, quiet) {
+  const t = Date.now(), group = [id].concat(linkedOf(id));
+  group.forEach(x => put(x, {s, at: s === 'open' ? null : t, lo: s === 'here' ? (get(x).lo || null) : null}));
+  if (!quiet) logx('Tent ' + group.map(x => S.tents[x].l).join(' + ') + (get(id).n ? ' (' + get(id).n + ')' : '') + ': ' + LABEL[s] + (s === 'here' && S.cfg.autoLate && lateAt(t) ? ', late' : ''));
+}
+function matches(id) {
+  if (filter && st(id) !== filter) return false;
+  if (!helperMatch(id)) return false;
+  if (catF && (get(id).c || '') !== catF) return false;
+  const q = $('q').value.trim().toLowerCase();
+  if (!q || hitId) return true;
+  return String(S.tents[id].l).toLowerCase().startsWith(q) || (get(id).n || '').toLowerCase().includes(q);
+}
+
+/* ---------- map engine ---------- */
+const vp = $('vp'), layer = $('layer'), pinsEl = $('pins');
+let V = {s:1, tx:0, ty:0}, vw = 0, vh = 0, pinEls = {}, raf = 0, dragPos = null, anim = 0;
+$('base').src = IMG_BASE;
+Object.assign($('hi').style, {left: HI[0] + 'px', top: HI[1] + 'px', width: HI[2] + 'px', height: HI[3] + 'px'});
+$('hi').src = IMG_HI;
+const minS = () => Math.min(vw / MW, vh / MH) * 0.9;
+function clampV() {
+  V.s = Math.min(MAXS, Math.max(minS(), V.s));
+  const w = MW * V.s, h = MH * V.s, m = 60;
+  V.tx = w + 2 * m <= vw ? (vw - w) / 2 : Math.min(m, Math.max(vw - w - m, V.tx));
+  V.ty = h + 2 * m <= vh ? (vh - h) / 2 : Math.min(m, Math.max(vh - h - m, V.ty));
+}
+function apply() {
+  clampV();
+  layer.style.transform = 'translate(' + V.tx + 'px,' + V.ty + 'px) scale(' + V.s + ')';
+  $('hi').style.opacity = V.s > 1.3 ? 1 : 0;
+  if (!raf) raf = requestAnimationFrame(placePins);
+  clearTimeout(apply.t); apply.t = setTimeout(() => store('-xf', JSON.stringify(V)), 300);
+}
+function buildPins() {
+  pinsEl.innerHTML = '';
+  pinEls = {};
+  ids().forEach(id => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pin'; b.dataset.id = id; b.tabIndex = -1;
+    b.textContent = S.tents[id].l;
+    pinsEl.appendChild(b); pinEls[id] = b;
+  });
+  placePins();
+}
+function placePins() {
+  raf = 0;
+  const h = Math.round(Math.max(22, Math.min(34, 11 * V.s))), fs = Math.round(h * 0.56);
+  pinsEl.style.setProperty('--h', h + 'px'); pinsEl.style.setProperty('--fs', fs + 'px'); pinsEl.style.setProperty('--d', Math.round(Math.max(6, Math.min(12, 3 + 3 * V.s))) + 'px');
+  const list = ids();
+  const rank = id => { const n = num(id); return n >= 1e9 ? 1 : n % 10 === 0 ? 0 : n % 5 === 0 ? 1 : 2; };
+  const order = list.slice().sort((a, b) => (b === hitId) - (a === hitId) || matches(b) - matches(a) || (st(a) === 'open') - (st(b) === 'open') || rank(a) - rank(b) || num(a) - num(b));
+  const placed = [];
+  order.forEach(id => {
+    const el = pinEls[id]; if (!el) return;
+    const p = dragPos && dragPos.id === id ? [dragPos.x, dragPos.y] : pos(id);
+    const x = V.tx + p[0] * V.s, y = V.ty + p[1] * V.s;
+    if (x < -40 || y < -40 || x > vw + 40 || y > vh + 40) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    const w = Math.max(h, String(S.tents[id].l).length * fs * 0.52 + 12);
+    const hit = placed.some(r => Math.abs(r.x - x) < (r.w + w) / 2 + 1 && Math.abs(r.y - y) < h + 1);
+    const dot = hit && id !== hitId && !(dragPos && dragPos.id === id);
+    if (!dot) placed.push({x, y, w});
+    const s = st(id), hu = helperMode && s !== 'open' ? byOf(get(id)) : null;
+    const cls = 'pin s-' + s + (hu !== null ? ' hm' : '') + (get(id).u ? ' usd' : '') + (dot ? ' dot' : '') + (matches(id) ? '' : ' dim') + (id === hitId ? ' hit' : '') + (dragPos && dragPos.id === id ? ' drag' : '');
+    if (el.className !== cls) el.className = cls;
+    if (hu !== null) el.style.setProperty('--hc', helperColor(hu));
+    el.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)';
+    el.setAttribute('aria-label', 'Tent ' + S.tents[id].l + ', ' + LABEL[s] + (get(id).n ? ', ' + get(id).n : '') + (get(id).u ? ', unpaid' : '') + (hu !== null ? ', by ' + (whoName(get(id)) || 'unknown') : ''));
+  });
+}
+function hitTest(cx, cy) {
+  let best = null, bd = 1e9, near = 0;
+  ids().forEach(id => {
+    const el = pinEls[id]; if (!el || el.style.display === 'none') return;
+    const p = pos(id), x = V.tx + p[0] * V.s, y = V.ty + p[1] * V.s;
+    const dot = el.classList.contains('dot');
+    const rx = dot ? 14 : el.offsetWidth / 2 + 4, ry = dot ? 14 : el.offsetHeight / 2 + 4;
+    const dx = Math.abs(cx - x), dy = Math.abs(cy - y);
+    if (dx <= rx + 8 && dy <= ry + 8) near++;
+    if (dx <= rx && dy <= ry) { const d = dx * dx + dy * dy - (dot ? 0 : 1e6); if (d < bd) { bd = d; best = {id, dot}; } }
+  });
+  if (best) best.crowded = near > 1;
+  return best;
+}
+function zoomAt(cx, cy, s, animate) {
+  const ix = (cx - V.tx) / V.s, iy = (cy - V.ty) / V.s;
+  s = Math.min(MAXS, Math.max(minS(), s));
+  const target = {s, tx: cx - ix * s, ty: cy - iy * s};
+  animate ? animTo(target) : (Object.assign(V, target), apply());
+}
+function animTo(t) {
+  cancelAnimationFrame(anim);
+  const from = {...V}, t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280;
+  (function step(now) {
+    const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3);
+    V.s = from.s + (t.s - from.s) * e; V.tx = from.tx + (t.tx - from.tx) * e; V.ty = from.ty + (t.ty - from.ty) * e;
+    apply();
+    if (k < 1) anim = requestAnimationFrame(step);
+  })(t0);
+}
+function fitTo(list, animate) {
+  if (!list.length || !vw) return;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  list.forEach(id => { const p = pos(id); x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+  const pad = 40, bottom = 70;
+  const s = Math.min(MAXS, Math.max(minS(), Math.min((vw - 2 * pad - 50) / Math.max(60, x1 - x0), (vh - pad - bottom - 20) / Math.max(60, y1 - y0))));
+  const t = {s, tx: (vw - 50) / 2 - (x0 + x1) / 2 * s, ty: (vh - bottom + pad) / 2 - (y0 + y1) / 2 * s};
+  animate ? animTo(t) : (Object.assign(V, t), apply());
+}
+function focusTent(id) {
+  const p = pos(id), s = Math.max(V.s, 3);
+  animTo({s, tx: vw / 2 - p[0] * s, ty: vh / 2 - 30 - p[1] * s});
+}
+
+const P = new Map();
+let g = null, lastTap = {t:0, x:0, y:0};
+const rel = e => { const r = vp.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+vp.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  cancelAnimationFrame(anim);
+  try { vp.setPointerCapture(e.pointerId); } catch (err) {}
+  const p = rel(e); P.set(e.pointerId, p);
+  if (P.size === 1) {
+    const h = editMode && canWrite ? hitTest(p.x, p.y) : null;
+    g = h && !h.dot ? {type:'drag', id:h.id, sx:p.x, sy:p.y, moved:false} : {type:'pan', sx:p.x, sy:p.y, tx:V.tx, ty:V.ty, moved:false, t0:Date.now()};
+    vp.classList.add('grabbing');
+  } else if (P.size === 2) {
+    const [a, b] = [...P.values()];
+    g = {type:'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: V.s, m: {x:(a.x + b.x) / 2, y:(a.y + b.y) / 2}, tx: V.tx, ty: V.ty};
+    dragPos = null;
+  }
+});
+vp.addEventListener('pointermove', e => {
+  if (!P.has(e.pointerId) || !g) return;
+  const p = rel(e); P.set(e.pointerId, p);
+  if (g.type === 'pan') {
+    const dx = p.x - g.sx, dy = p.y - g.sy;
+    if (!g.moved && Math.hypot(dx, dy) < 7) return;
+    g.moved = true; V.tx = g.tx + dx; V.ty = g.ty + dy; apply();
+  } else if (g.type === 'drag') {
+    if (!g.moved && Math.hypot(p.x - g.sx, p.y - g.sy) < 6) return;
+    g.moved = true;
+    dragPos = {id:g.id, x: Math.min(MW, Math.max(0, (p.x - V.tx) / V.s)), y: Math.min(MH, Math.max(0, (p.y - V.ty) / V.s))};
+    if (!raf) raf = requestAnimationFrame(placePins);
+  } else if (g.type === 'pinch' && P.size >= 2) {
+    const [a, b] = [...P.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), m = {x:(a.x + b.x) / 2, y:(a.y + b.y) / 2};
+    const s = Math.min(MAXS, Math.max(minS(), g.s0 * d / g.d0));
+    const ix = (g.m.x - g.tx) / g.s0, iy = (g.m.y - g.ty) / g.s0;
+    V.s = s; V.tx = m.x - ix * s; V.ty = m.y - iy * s; apply();
+  }
+});
+function endPointer(e) {
+  if (!P.has(e.pointerId)) return;
+  const p = P.get(e.pointerId); P.delete(e.pointerId);
+  vp.classList.remove('grabbing');
+  if (!g) return;
+  if (g.type === 'pinch') {
+    if (P.size === 1) { const q = [...P.values()][0]; g = {type:'pan', sx:q.x, sy:q.y, tx:V.tx, ty:V.ty, moved:true}; } else g = null;
+    return;
+  }
+  const cur = g; g = null;
+  if (e.type === 'pointercancel') { dragPos = null; placePins(); return; }
+  if (cur.type === 'drag') {
+    if (cur.moved && dragPos) { const t = S.tents[cur.id]; t.fx = Math.round(dragPos.x); t.fy = Math.round(dragPos.y); dragPos = null; changed(); }
+    else { dragPos = null; open(cur.id); }
+    return;
+  }
+  if (cur.moved) return;
+  const h = hitTest(p.x, p.y);
+  if (h && h.dot && V.s < 2.4) { zoomAt(p.x, p.y, Math.max(V.s * 2.2, 2.4), true); return; }
+  if (h) { tap(h.id); return; }
+  const now = Date.now();
+  if (now - lastTap.t < 320 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 30) { zoomAt(p.x, p.y, V.s * 2, true); lastTap.t = 0; }
+  else lastTap = {t:now, x:p.x, y:p.y};
+}
+vp.addEventListener('pointerup', endPointer);
+vp.addEventListener('pointercancel', endPointer);
+vp.addEventListener('wheel', e => { e.preventDefault(); const p = rel(e); zoomAt(p.x, p.y, V.s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018))); }, {passive:false});
+['gesturestart','gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+$('zin').addEventListener('click', () => zoomAt(vw / 2, vh / 2, V.s * 1.6, true));
+$('zout').addEventListener('click', () => zoomAt(vw / 2, vh / 2, V.s / 1.6, true));
+$('zfit').addEventListener('click', () => fitTo(ids(), true));
+$('areas').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) fitTo(ids().filter(id => S.tents[id].sec === b.dataset.a), true); });
+let sized = false;
+const ro = new ResizeObserver(() => {
+  const r = vp.getBoundingClientRect(); if (!r.width) return;
+  const first = !sized; vw = r.width; vh = r.height; sized = true;
+  if (first) { let xf = null; try { xf = JSON.parse(store('-xf') || 'null'); } catch (e) {} if (xf && xf.s) { V = xf; apply(); } else fitTo(ids(), false); }
+  else apply();
+});
+ro.observe(vp);
+
+/* ---------- views ---------- */
+function renderAreas() {
+  $('areas').innerHTML = catSelect() + AREAS.map(a => {
+    const list = ids().filter(id => S.tents[id].sec === a.id);
+    return '<button data-a="' + a.id + '">' + esc(a.name) + '<small>' + list.filter(id => st(id) === 'here').length + ' of ' + list.length + ' here</small></button>';
+  }).join('');
+}
+const byName = (a, b) => { const x = (get(a).n || '').trim(), y = (get(b).n || '').trim(); if (!x !== !y) return x ? -1 : 1; return x.localeCompare(y, undefined, {sensitivity: 'base', numeric: true}) || num(a) - num(b); };
+function rowHtml(id) {
+  const b = get(id), s = st(id), ln = linkedOf(id);
+  const sub = [LABEL[s] + (s !== 'open' && b.at ? ' · ' + clock(b.at) : '') + (s !== 'open' && b.sb ? ' · <span class="byl"><i style="background:' + esc(helperColor(b.sb)) + '"></i>' + esc(whoName(b)) + '</span>' : ''), isLate(id) ? '<span class="lt">Late</span>' : '', ln.length ? '↔ ' + ln.map(x => esc(S.tents[x].l)).join(', ') : '', b.mv ? 'from ' + esc(b.mv) : '', b.rp ? 'replaced ' + esc(b.rp) : ''].filter(Boolean).join(' · ');
+  const pk = selMode && sel.has(id);
+  const act = selMode ? '<span class="ckb' + (pk ? ' on' : '') + '" aria-hidden="true">' + (pk ? '✓' : '') + '</span>' : !b.n ? '' : s === 'here' ? '<span class="okk">✓<span class="okt"> Here</span></span>' : listDen ? '' : '<button class="ci" data-ci="' + esc(id) + '">Check in</button>';
+  return '<div class="vrow s-' + s + (matches(id) ? '' : ' dim') + (pk ? ' pick' : '') + (isLate(id) ? ' islate' : '') + (helperMode && s !== 'open' ? ' hm" style="--hc:' + esc(helperColor(byOf(b))) : '') + '"><button class="rmain" data-id="' + esc(id) + '"' + (selMode ? ' aria-pressed="' + pk + '"' : '') + ' aria-label="Tent ' + esc(S.tents[id].l) + ', ' + esc(b.n || 'empty') + ', ' + LABEL[s] + '"><span class="num">' + esc(S.tents[id].l) + '</span><span class="rt"><strong>' + (b.u ? '<i class="usd">$</i>' : '') + (b.n ? esc(b.n) : '<em>Empty tent</em>') + '</strong><small>' + sub + '</small></span></button>' + act + '</div>';
+}
+function renderList() {
+  const tools = '<div class="ltools"><div class="seg sm" role="group" aria-label="Sort list">' + [['num', 'Tent #'], ['az', 'A–Z'], ['area', 'Area']].map(([k, l]) => '<button data-sort="' + k + '" aria-pressed="' + (listSort === k) + '">' + l + '</button>').join('') + '</div><div class="seg sm zm" role="group" aria-label="List size"><button data-den="1" aria-label="Zoom out: smaller rows"' + (listDen >= 2 ? ' disabled' : '') + '>−</button><button data-den="-1" aria-label="Zoom in: bigger rows"' + (listDen <= 0 ? ' disabled' : '') + '>+</button></div><button class="btn selb" data-selmode="1" aria-pressed="' + selMode + '">' + (selMode ? 'Done' : 'Select') + '</button>' + catSelect() + '</div>';
+  const rosOpen = store('-rosopen') === '1';
+  const ros = S.roster.length && !filter && !catF && !$('q').value.trim() ? '<div class="ros-box"><button class="ros-h" id="ros-t" aria-expanded="' + rosOpen + '"><span class="chev">›</span>Unassigned <b>' + S.roster.length + '</b><small>' + (rosOpen ? 'tap a name to place it' : 'tap to show') + '</small></button>' +
+    (rosOpen ? '<div class="ros">' + S.roster.map((r, i) => '<button data-r="' + i + '">' + esc(r.n) + (r.ns ? ' · no-show, tent ' + esc(r.ns) : r.fr ? ' · was in tent ' + esc(r.fr) : '') + '</button>').join('') + '</div>' : '') + '</div>' : '';
+  let body = '';
+  if (listSort === 'area') {
+    body = AREAS.map(a => {
+      const list = ids().filter(id => S.tents[id].sec === a.id), vis = list.filter(matches);
+      if (!vis.length) return '';
+      const todo = vis.filter(id => get(id).n && (st(id) === 'open' || st(id) === 'coming'));
+      const hb = selMode ? '<button class="ahb" data-asel="' + a.id + '">Select all ' + vis.length + '</button>' : (todo.length ? '<button class="ahb go" data-ahere="' + a.id + '">All here (' + todo.length + ')</button>' : '');
+      return '<h2 class="ah">' + esc(a.name) + ' <small>' + list.filter(id => st(id) === 'here').length + ' here of ' + list.length + '</small>' + hb + '</h2><div class="rows">' + vis.map(rowHtml).join('') + '</div>';
+    }).join('');
+  } else {
+    const vis = ids().filter(matches);
+    if (listSort === 'az') vis.sort(byName);
+    body = vis.length ? '<div class="rows">' + vis.map(rowHtml).join('') + '</div>' : '';
+  }
+  const nSel = [...sel].filter(id => S.tents[id]).length;
+  const bar = selMode ? '<div class="bulk"><span class="bn">' + nSel + ' selected</span><button class="btn" data-selall="1">Select all shown</button>' + (nSel ? '<button class="btn" data-selnone="1">Clear</button><div class="bacts"><button class="btn bh" data-bulk="here">Here</button><button class="btn bc" data-bulk="coming">Coming</button><button class="btn bo" data-bulk="out">Not here</button><button class="btn" data-bulk="open">Unchecked</button></div>' : '<span class="note">Tap tents to select them, or use Select all.</span>') + '</div>' : '';
+  $('listview').dataset.den = listDen;
+  $('list').innerHTML = tools + (selMode ? '' : ros) + (body || '<p class="empty">No tents match. Clear the search or category, or tap the highlighted status again.</p>') + bar;
+}
+function render(rebuild) {
+  renderLegend();
+  const c = {open:0, here:0, coming:0, out:0};
+  ids().forEach(id => c[st(id)]++);
+  Object.keys(c).forEach(k => $('c-' + k).textContent = c[k]);
+  document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === filter)));
+  $('v-map').setAttribute('aria-pressed', String(mode === 'map'));
+  $('v-list').setAttribute('aria-pressed', String(mode === 'list'));
+  $('mapview').hidden = mode !== 'map';
+  $('listview').hidden = mode !== 'list';
+  $('dueview').hidden = mode !== 'due';
+  $('v-due').setAttribute('aria-pressed', String(mode === 'due'));
+  $('c-due').textContent = ids().filter(id => get(id).u).length;
+  $('banner').hidden = !editMode;
+  renderHeader(); renderRelease();
+  $('areas').hidden = editMode;
+  renderAreas();
+  if (mode === 'list') renderList();
+  else if (mode === 'due') renderDue();
+  if ($('psheet').classList.contains('on')) renderReport();
+  else { if (rebuild || Object.keys(pinEls).length !== Object.keys(S.tents).length) buildPins(); else placePins(); }
+}
+
+/* ---------- sync ---------- */
+function setSync(k, label) {
+  const t = label || {live:'Live', saving:'Saving…', off:'Offline', ro:'View only', err:'Not saved', wait:'Connecting…'}[k];
+  $('sync').className = 'pill ' + k;
+  $('sync').lastChild.textContent = t;
+}
+function toast(m, act, fn, ms) {
+  const t = $('toast'); t.textContent = '';
+  const sp = document.createElement('span'); sp.textContent = m; t.appendChild(sp);
+  if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = act; b.addEventListener('click', () => { t.classList.remove('on'); fn(); }); t.appendChild(b); }
+  t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), ms || (act ? 6000 : 3200));
+}
+function changed(rebuild) {
+  S.updated = Date.now();
+  render(rebuild);
+  if (canWrite) SYNC.push();
+}
+
+/* ---------- tent sheet ---------- */
+function open(id) {
+  if (!S.tents[id]) return;
+  editing = id;
+  const t = S.tents[id], b = get(id), s = st(id);
+  $('sheet').classList.toggle('edit', editMode);
+  $('sh-t').textContent = 'Tent ' + t.l;
+  const area = (AREAS.find(a => a.id === t.sec) || {}).name || '';
+  if (VIEW) { toast('Tent ' + t.l + (b.n ? ' · ' + b.n : '') + ' · ' + LABEL[s]); editing = null; return; }
+  $('sh-m').textContent = editMode ? area : [area, LABEL[s] + (b.at ? ' since ' + clock(b.at) : '') + (s !== 'open' && b.sb ? ' by ' + whoName(b) : '')].join(' · ');
+  $('sh-late').hidden = editMode || !isLate(id);
+  let d = null; try { d = JSON.parse(store('-draft') || 'null'); } catch (e) {}
+  const useD = d && d.id === id && Date.now() - d.at < 180000;
+  $('sh-n').value = useD ? d.n : (b.n || ''); $('sh-p').value = useD ? d.p : (b.p || ''); $('sh-x').value = useD ? d.x : (b.t || '');
+  $('sh-l').value = t.l;
+  setPayUI(!!b.u); $('sh-amt').value = b.a || ''; $('sh-dn').value = b.dn || '';
+  fillSheetExtras(id);
+  $('sh-mv').value = ''; $('sh-mvb').textContent = 'Move'; $('sh-mvb').dataset.arm = '';
+  if (b.mv && !editMode) $('sh-m').textContent += ' · moved from tent ' + b.mv;
+  if (b.rp && !editMode) $('sh-m').textContent += ' · replaced ' + b.rp;
+  fillNames();
+  $('sh-sec').innerHTML = AREAS.map(a => '<option value="' + a.id + '"' + (a.id === t.sec ? ' selected' : '') + '>' + esc(a.name) + '</option>').join('');
+  $('sh-del').textContent = 'Remove tent'; $('sh-del').dataset.arm = '';
+  $('sh-clear').hidden = s === 'open';
+  document.querySelectorAll('#sh-s button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.s === s)));
+  $('sh-ok').textContent = editMode ? 'Save' : 'Done'; $('sh-c').textContent = 'Cancel';
+  $('sheet').scrollTop = 0;
+  rememberSheet();
+  $('scrim').classList.add('on');
+  store('-open', id);
+}
+function close() { $('scrim').classList.remove('on'); $('sheet').classList.remove('noanim'); editing = null; store('-open', null); store('-draft', null); sset('-shs', null); }
+['sh-n','sh-p','sh-x'].forEach(k => $(k).addEventListener('input', () => { if (editing != null) store('-draft', JSON.stringify({id:editing, n:$('sh-n').value, p:$('sh-p').value, x:$('sh-x').value, at:Date.now()})); }));
+function saveSheet(id) {
+  if (editMode) {
+    const l = $('sh-l').value.trim();
+    if (!l) { toast('Give the tent a number.'); return false; }
+    if (Object.keys(S.tents).some(o => o !== id && String(S.tents[o].l).toLowerCase() === l.toLowerCase())) { toast('Tent ' + l + ' already exists.'); return false; }
+    S.tents[id].l = l; S.tents[id].sec = $('sh-sec').value;
+    return true;
+  }
+  const n = $('sh-n').value.trim();
+  let ph = $('sh-p').value.trim();
+  const ri = n ? S.roster.findIndex(r => r.n.toLowerCase() === n.toLowerCase()) : -1;
+  if (ri >= 0) { if (!ph) ph = S.roster[ri].p || ''; S.roster.splice(ri, 1); }
+  const unpaid = $('sh-u').getAttribute('aria-pressed') === 'true';
+  const old = get(id).n || '';
+  put(id, {n, p: ph, t: $('sh-x').value.trim(), u: unpaid ? 1 : null, a: unpaid ? $('sh-amt').value.trim() : null, dn: unpaid ? $('sh-dn').value.trim() : null});
+  if (n && n !== old && !get(id).c) { const g = guessCat(n); if (g) put(id, {c: g}); }
+  if (old !== n) logx('Tent ' + S.tents[id].l + ': name ' + (old ? '"' + old + '" → ' : 'set to ') + (n ? '"' + n + '"' : '(empty)'));
+  return true;
+}
+const findTent = tok => { tok = String(tok || '').trim().replace(/^#/, '').toLowerCase(); return tok ? Object.keys(S.tents).find(id => String(S.tents[id].l).toLowerCase() === tok) || null : null; };
+function moveVendor(from, to) {
+  const a = Object.assign({}, get(from)), b = Object.assign({}, get(to));
+  delete S.booths[from]; delete S.booths[to];
+  a.mv = S.tents[from].l; put(to, a, true);
+  if (b.n || b.s) { b.mv = S.tents[to].l; put(from, b, true); }
+}
+$('sh-mvb').addEventListener('click', () => {
+  const id = editing; if (id == null) return;
+  const to = findTent($('sh-mv').value);
+  if (!to) { toast('There is no tent ' + ($('sh-mv').value.trim() || 'with that number') + ' on the map.'); return; }
+  if (to === id) { toast('That is this tent.'); return; }
+  saveSheet(id);
+  if (!get(id).n && !get(id).s) { toast('Add a vendor name first.'); return; }
+  const other = get(to).n;
+  const btn = $('sh-mvb');
+  if (other && !btn.dataset.arm) { btn.dataset.arm = '1'; btn.textContent = 'Swap with ' + other.slice(0, 18) + '?'; return; }
+  logx((other ? 'Swapped tents ' : 'Moved ') + (get(id).n || 'vendor') + ' from tent ' + S.tents[id].l + ' to ' + S.tents[to].l + (other ? ' (with ' + other + ')' : ''));
+  moveVendor(id, to); close(); changed();
+  toast((other ? 'Swapped tents ' : 'Moved to tent ') + S.tents[to].l + (other ? ' and ' + S.tents[id].l : '') + '.');
+  if (mode === 'map') { hitId = to; render(); focusTent(to); setTimeout(() => { hitId = null; render(); }, 2500); }
+});
+
+/* ---------- import ---------- */
+const PHONE = /(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/;
+const TENTWORD = /\b(?:booth|tent|space|spot|stall|site)\s*(?:#|no\.?|number)?\s*:?\s*#?\s*([a-z]?\d{1,3}[a-z]?)\b/i;
+const CELLTENT = /^\s*(?:(?:booth|tent|space|spot|stall|site)\s*)?(?:#|no\.?)?\s*([a-z]?\d{1,3}[a-z]?)[.)]?\s*$/i;
+const tidy = s => s.replace(/\s+/g, ' ').replace(/^[\s\-–—:,.|;)(\]#*•]+|[\s\-–—:,|;(\[#*•]+$/g, '').trim();
+function parseLine(line, lead) {
+  let raw = line.replace(/ /g, ' ').trim();
+  if (!raw || !/[a-z]/i.test(raw) && !/\d/.test(raw)) return null;
+  if (!/\d/.test(raw) && /^(booth|tent|space|spot|#|no\.?)\b/i.test(raw) && /(vendor|name|business)/i.test(raw)) return null;
+  if (/^(booth|tent|space|spot)s?\s*(#|no\.?)?\s*[\t,|;]\s*(vendor|name|business)/i.test(raw)) return null;
+  let p = ''; const pm = raw.match(PHONE); if (pm) { p = pm[0].trim(); raw = raw.replace(pm[0], ' '); }
+  raw = raw.replace(/\S+@\S+\.\S+/g, ' ');
+  let tok = null, name = '';
+  const cells = raw.split(/\t|\s*[|;]\s*|\s*,\s*(?=\S)/).map(c => c.trim()).filter(Boolean);
+  const ci = cells.length > 1 ? cells.findIndex(c => CELLTENT.test(c)) : -1;
+  if (ci >= 0) { tok = cells[ci].match(CELLTENT)[1]; name = cells.filter((c, i) => i !== ci && /[a-z]/i.test(c))[0] || ''; }
+  else {
+    let m;
+    if ((m = raw.match(TENTWORD))) { tok = m[1]; name = raw.replace(m[0], ' '); }
+    else if (lead && (m = raw.match(/^\s*#?\s*([a-z]?\d{1,3}[a-z]?)(?=[\s.:)\]\-–—]|$)[\s.:)\]\-–—]*(.*)$/i))) { tok = m[1]; name = m[2]; }
+    else if ((m = raw.match(/^(.*?[a-z].*?)[\s,:\-–—(#]+#?([a-z]?\d{1,3}[a-z]?)\)?\s*$/i))) { name = m[1]; tok = m[2]; }
+    else if ((m = raw.match(/#\s*([a-z]?\d{1,3}[a-z]?)\b/i))) { tok = m[1]; name = raw.replace(m[0], ' '); }
+    else name = raw;
+  }
+  return {raw: line.trim(), tok, n: tidy(name).slice(0, 90), p, sub: /^\s*[-–•*]\s*\S/.test(line) && !tok};
+}
+function planImport() {
+  const lead = $('imp-lead').checked, over = $('imp-over').checked;
+  const rows = [];
+  let trucks = false, last = null;
+  $('imp-t').value.split(/\r?\n/).forEach(l => {
+    const t = l.trim();
+    if (/^food\s*trucks?\b[\s:\-–—]*$/i.test(t)) { trucks = true; last = null; return; }
+    const r = parseLine(l, lead); if (!r) return;
+    if (r.sub && last && last.id) { last.n = (last.n + (last.subs ? ', ' : ' – ') + r.n).slice(0, 90); last.subs = 1; return; }
+    if (trucks && r.tok && /^\d+$/.test(r.tok)) r.tok = 'T' + r.tok;
+    r.id = r.tok ? findTent(r.tok) : null;
+    r.auto = !r.tok && (r.raw.length > 48 || /^(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d/i.test(r.raw) || /\b(please|must|arrive|parking)\b/i.test(r.raw) || (/[A-Z]{3}/.test(r.raw) && r.raw === r.raw.toUpperCase() && r.raw.split(/\s+/).length > 3));
+    r.skip = impEx.has(r.raw) ? impEx.get(r.raw) : r.auto;
+    rows.push(r); last = r;
+  });
+  const seen = {};
+  rows.forEach(r => {
+    if (r.skip) { r.act = 'skip'; r.msg = 'Skipped' + (r.auto ? ' (looks like a heading or note)' : '') + '. Tap to include.'; return; }
+    if (!r.n) { r.act = 'bad'; r.msg = 'No vendor name found in “' + r.raw.slice(0, 40) + '”'; return; }
+    if (r.tok && !r.id) { r.act = 'roster'; r.msg = 'Tent ' + r.tok + ' is not on the map. Goes to unassigned.'; return; }
+    if (!r.id) {
+      const lo = r.n.toLowerCase();
+      const inTent = rows.find(o => o !== r && o.id && !o.skip && o.n.toLowerCase() === lo) || Object.keys(S.booths).map(id => ({id, n: get(id).n || ''})).find(o => o.n.toLowerCase() === lo);
+      if (inTent) { r.act = 'same'; r.msg = 'Already in tent ' + S.tents[inTent.id].l; return; }
+      r.act = S.roster.some(x => x.n.toLowerCase() === lo) ? 'same' : 'roster'; r.msg = r.act === 'same' ? 'Already on the unassigned list' : 'No tent number. Goes to unassigned.'; return;
+    }
+    if (seen[r.id]) { if (!r.p) r.p = seen[r.id].p; seen[r.id].act = 'dup'; seen[r.id].msg = 'Tent ' + S.tents[r.id].l + ' is listed again further down. The later line is used.'; }
+    seen[r.id] = r;
+    const cur = get(r.id).n;
+    if (!cur) { r.act = 'set'; r.msg = r.p ? 'Phone ' + r.p : ''; }
+    else if (cur.toLowerCase() === r.n.toLowerCase()) { r.act = 'same'; r.msg = 'Already there'; }
+    else if (over) { r.act = 'set'; r.msg = 'Replaces ' + cur; r.warn = 1; }
+    else { r.act = 'keep'; r.msg = 'Tent already has ' + cur + '. Kept (tick Replace to change).'; r.warn = 1; }
+  });
+  return rows;
+}
+function previewImport() {
+  const rows = planImport();
+  const nSet = rows.filter(r => r.act === 'set').length, nRos = rows.filter(r => r.act === 'roster').length;
+  const nIssue = rows.filter(r => ['bad','keep','dup'].includes(r.act)).length;
+  $('imp-prev').innerHTML = rows.length ? '<p class="sum">' + nSet + ' into tents · ' + nRos + ' unassigned' + (nIssue ? ' · ' + nIssue + ' to check' : '') + '</p><div class="prev">' + rows.map(r =>
+    '<div class="pr' + (r.act === 'skip' ? ' off' : r.act === 'bad' || r.act === 'dup' ? ' bad' : r.warn || r.act === 'roster' ? ' warn' : '') + '" data-raw="' + esc(r.raw) + '" role="button" tabindex="0"><b>' + (r.id ? esc(S.tents[r.id].l) : '—') + '</b><span>' + esc(r.n || r.raw) + '</span><small>' + esc((r.msg || 'Ready') + (r.act !== 'skip' ? ' · tap to skip' : '')) + '</small></div>').join('') + '</div>' : '';
+  $('imp-ok').disabled = !(nSet + nRos);
+  $('imp-ok').textContent = nSet + nRos ? 'Import ' + (nSet + nRos) + ' vendor' + (nSet + nRos === 1 ? '' : 's') : 'Import';
+}
+let impT = 0; const impEx = new Map();
+['imp-t','imp-lead','imp-over'].forEach(k => $(k).addEventListener(k === 'imp-t' ? 'input' : 'change', () => { clearTimeout(impT); impT = setTimeout(previewImport, 150); }));
+$('m-imp').addEventListener('click', () => { if (!canWrite) { toast('View only.'); return; } $('msheet').classList.remove('on'); $('isheet').classList.add('on'); previewImport(); setTimeout(() => $('imp-t').focus(), 60); });
+$('imp-c').addEventListener('click', () => $('isheet').classList.remove('on'));
+$('imp-prev').addEventListener('click', e => { const d = e.target.closest('.pr'); if (!d) return; const raw = d.dataset.raw; const cur = planImport().find(r => r.raw === raw); impEx.set(raw, !(cur && cur.skip)); previewImport(); });
+$('imp-ok').addEventListener('click', () => {
+  const rows = planImport(); let a = 0, r = 0;
+  rows.forEach(x => {
+    if (x.act === 'set') { const b = get(x.id); put(x.id, {n: x.n, p: x.p || b.p}); a++; const i = S.roster.findIndex(y => y.n.toLowerCase() === x.n.toLowerCase()); if (i >= 0) S.roster.splice(i, 1); }
+    else if (x.act === 'roster' && !S.roster.some(y => y.n.toLowerCase() === x.n.toLowerCase())) { S.roster.push({n: x.n, p: x.p}); r++; }
+  });
+  Object.keys(S.booths).forEach(id => { const b = get(id); if (b.n && !b.c) { const g = guessCat(b.n); if (g) put(id, {c: g}); } });
+  autoLink(); logx('Imported vendor list: ' + a + ' into tents, ' + r + ' unassigned');
+  $('imp-t').value = ''; impEx.clear(); $('isheet').classList.remove('on'); changed();
+  toast(a + ' placed in tents' + (r ? ', ' + r + ' added to unassigned' : '') + '.');
+});
+
+/* ---------- unassigned vendors ---------- */
+let rosIdx = -1;
+function openRoster(i) {
+  const r = S.roster[i]; if (!r) return;
+  rosIdx = i; $('a-t').textContent = r.n; $('a-m').textContent = 'Not placed in a tent yet' + (r.p ? ' · ' + r.p : '') + '.';
+  $('a-tent').value = ''; $('a-ok').textContent = 'Place'; $('a-ok').dataset.arm = ''; $('a-del').textContent = 'Remove from list'; $('a-del').dataset.arm = '';
+  $('asheet').classList.add('on');
+}
+$('a-c').addEventListener('click', () => $('asheet').classList.remove('on'));
+$('a-ok').addEventListener('click', () => {
+  const r = S.roster[rosIdx]; if (!r) return;
+  const id = findTent($('a-tent').value);
+  if (!id) { toast('There is no tent ' + ($('a-tent').value.trim() || 'with that number') + ' on the map.'); return; }
+  const cur = get(id).n;
+  if (cur && !$('a-ok').dataset.arm) { $('a-ok').dataset.arm = '1'; $('a-ok').textContent = 'Replace ' + cur.slice(0, 16) + '?'; return; }
+  if (cur) S.roster.push({n: cur, p: get(id).p || ''});
+  put(id, {n: r.n, p: r.p || ''}); S.roster.splice(rosIdx, 1); logx('Placed ' + r.n + ' in tent ' + S.tents[id].l);
+  $('a-ok').dataset.arm = ''; $('a-ok').textContent = 'Place';
+  $('asheet').classList.remove('on'); changed(); toast(r.n + ' is in tent ' + S.tents[id].l + (cur ? '. ' + cur + ' moved to unassigned.' : '.'));
+});
+$('a-del').addEventListener('click', () => {
+  const b = $('a-del');
+  if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Tap again to remove'; return; }
+  S.roster.splice(rosIdx, 1); $('asheet').classList.remove('on'); changed();
+});
+$('m-ros').addEventListener('click', () => { $('msheet').classList.remove('on'); mode = 'list'; filter = null; sset('-f', null); store('-rosopen', '1'); store('-mode', mode); render(); $('listview').scrollTop = 0; });
+
+function tap(id) {
+  if (!S.tents[id]) return;
+  if (!editMode && $('quick').checked) {
+    if (!canWrite) { toast('View only.'); return; }
+    const sn = snapOf(id), ns = NEXT[st(id)];
+    setStatus(id, ns); changed(); offerUndo('Tent ' + S.tents[id].l + ': ' + LABEL[ns], sn);
+  } else open(id);
+}
+$('sh-s').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || editing == null) return;
+  const id = editing; saveSheet(id);
+  const sn = snapOf(id), was = st(id);
+  if (b.dataset.s !== was) setStatus(id, b.dataset.s);
+  close(); changed();
+  if (b.dataset.s !== was) offerUndo('Tent ' + S.tents[id].l + (get(id).n ? ' ' + get(id).n : '') + ': ' + LABEL[b.dataset.s], sn);
+});
+$('sh-clear').addEventListener('click', () => { const id = editing; if (id == null) return; saveSheet(id); const sn = snapOf(id); setStatus(id, 'open'); close(); changed(); offerUndo('Tent ' + S.tents[id].l + ': cleared', sn); });
+$('sh-ok').addEventListener('click', () => { if (editing == null) return; if (editMode) { if (saveSheet(editing)) { close(); changed(true); } } else closeTent(); });
+function setPayUI(on) { $('sh-u').setAttribute('aria-pressed', String(on)); $('sh-u').lastChild.textContent = on ? 'Unpaid' : 'Paid'; $('sh-amtw').hidden = !on; $('sh-meth').hidden = !on; $('sh-dnw').hidden = !on; }
+$('sh-u').addEventListener('click', () => {
+  if (editing == null) return;
+  if (!canWrite) { toast('View only.'); return; }
+  const on = $('sh-u').getAttribute('aria-pressed') !== 'true';
+  setPayUI(on); saveSheet(editing); logx('Tent ' + S.tents[editing].l + (get(editing).n ? ' (' + get(editing).n + ')' : '') + ': marked ' + (on ? 'unpaid' : 'paid')); changed();
+  if (on) setTimeout(() => $('sh-amt').focus(), 50);
+});
+function closeTent() {
+  if (editing != null && !editMode && canWrite) {
+    const before = JSON.stringify(get(editing)); saveSheet(editing);
+    if (JSON.stringify(get(editing)) !== before) { close(); changed(); return; }
+  }
+  close();
+}
+$('sh-c').addEventListener('click', () => close());
+$('sh-del').addEventListener('click', () => {
+  const b = $('sh-del');
+  if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Tap again to remove'; return; }
+  const id = editing; close();
+  logx('Removed tent ' + S.tents[id].l + ' from the map'); delete S.tents[id]; delete S.booths[id]; changed(true); toast('Tent removed.');
+});
+document.querySelectorAll('.scrim').forEach(s => s.addEventListener('click', e => { if (e.target === s) dismiss(s); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('scrim').classList.contains('on')) closeTent(); $('msheet').classList.remove('on'); $('cf').classList.remove('on'); $('isheet').classList.remove('on'); $('asheet').classList.remove('on'); } });
+$('list').addEventListener('click', e => {
+  const so = e.target.closest('[data-sort]'); if (so) { listSort = so.dataset.sort; store('-sort', listSort); renderList(); return; }
+  const dn = e.target.closest('button[data-den]'); if (dn) { setDen(listDen + +dn.dataset.den); return; }
+  if (e.target.closest('[data-selmode]')) { if (!selMode && !canWrite) { toast('View only.'); return; } selMode = !selMode; sel.clear(); saveSel(); renderList(); return; }
+  const ah = e.target.closest('[data-ahere]');
+  if (ah) {
+    const a = AREAS.find(x => x.id === ah.dataset.ahere), todo = ids().filter(id => S.tents[id].sec === a.id && matches(id) && get(id).n && (st(id) === 'open' || st(id) === 'coming'));
+    if (!ah.dataset.arm) { ah.dataset.arm = '1'; ah.textContent = 'Tap again: mark ' + todo.length + ' here'; setTimeout(() => { if (ah.isConnected) { ah.dataset.arm = ''; ah.textContent = 'All here (' + todo.length + ')'; } }, 3500); return; }
+    bulkSet(todo, 'here', a.name); return;
+  }
+  const as = e.target.closest('[data-asel]');
+  if (as) { const v = ids().filter(id => S.tents[id].sec === as.dataset.asel && matches(id)); const all = v.every(id => sel.has(id)); v.forEach(id => all ? sel.delete(id) : sel.add(id)); saveSel(); renderList(); return; }
+  if (e.target.closest('[data-selall]')) { ids().filter(matches).forEach(id => sel.add(id)); saveSel(); renderList(); return; }
+  if (e.target.closest('[data-selnone]')) { sel.clear(); saveSel(); renderList(); return; }
+  const bk = e.target.closest('[data-bulk]');
+  if (bk) { const arr = [...sel].filter(id => S.tents[id]); bulkSet(arr, bk.dataset.bulk, ''); sel.clear(); selMode = false; saveSel(); renderList(); return; }
+  if (selMode) { const t = e.target.closest('.rmain'); if (t) { const id = t.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); saveSel(); renderList(); } return; }
+  if (e.target.closest('#ros-t')) { store('-rosopen', store('-rosopen') === '1' ? '0' : '1'); renderList(); return; }
+  const r = e.target.closest('[data-r]'); if (r) { openRoster(+r.dataset.r); return; }
+  const c = e.target.closest('[data-ci]'); if (c) { quickIn(c.dataset.ci); return; }
+  const t = e.target.closest('.rmain'); if (t) tap(t.dataset.id);
+});
+pinsEl.addEventListener('click', e => { const t = e.target.closest('.pin'); if (t && e.detail === 0) tap(t.dataset.id); });
+
+/* ---------- top bar & menu ---------- */
+$('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; filter = filter === b.dataset.f ? null : b.dataset.f; sset('-f', filter); render(); });
+$('v-map').addEventListener('click', () => { mode = 'map'; store('-mode', mode); render(); });
+$('v-list').addEventListener('click', () => { mode = 'list'; store('-mode', mode); editMode = false; render(); });
+$('v-due').addEventListener('click', () => { mode = 'due'; store('-mode', mode); editMode = false; render(); });
+function renderDue() {
+  const all = ids().filter(id => get(id).u);
+  const list = all.filter(matches);
+  const total = all.reduce((t, id) => t + money(get(id).a), 0);
+  const tot = payTotals();
+  const rows = list.map(id => {
+    const b = get(id), s = st(id), openRow = payOpen === id;
+    return '<div class="drow"><div class="tn s-' + s + '">' + esc(S.tents[id].l) + '</div><button class="who" data-id="' + esc(id) + '"><strong>' + esc(b.n || 'No name yet') + '</strong><small>' + LABEL[s] + (b.dn ? ' · ' + esc(b.dn) : '') + (b.p ? ' · ' + esc(b.p) : '') + '</small></button><div class="r">' + (money(b.a) ? '<span class="amtv">' + fmt(money(b.a)) + '</span>' : '') + (openRow ? '' : '<button class="paid" data-pay="' + esc(id) + '">Mark paid</button>') + '</div>' +
+      (openRow ? '<div class="payrow"><label class="amt">Amount paid<input id="due-amt" inputmode="decimal" maxlength="10" value="' + esc(b.a || '') + '" placeholder="0.00"></label><label class="amt nt">Note (optional)<input id="due-note" maxlength="60" value="' + esc(b.dn || '') + '" placeholder="Booth fee, check #…"></label><div class="mrow">' + METHODS.map(m => '<button data-m="' + esc(m) + '" data-id="' + esc(id) + '">' + esc(m) + '</button>').join('') + '</div><button class="x" data-cancel="1" aria-label="Cancel">×</button></div>' : '') + '</div>';
+  }).join('');
+  const paysHtml = S.pay.length ? '<h2>Payments taken <small>' + S.pay.length + ' · ' + fmt(tot.all) + '</small></h2>' + S.pay.map((p, i) => ({p, i})).reverse().map(({p, i}) => '<div class="payl"><span>' + esc(payLine(p)) + ' · tent ' + esc(p.l) + (p.n ? ' ' + esc(p.n) : '') + ' · ' + clock(p.t) + '</span><button data-undo="' + i + '" aria-label="Undo payment">×</button></div>').join('') : '';
+  $('due').innerHTML = catSelect() + '<div class="dsum"><b>' + all.length + '</b><span>unpaid vendor' + (all.length === 1 ? '' : 's') + (total ? ' · ' + fmt(total) + ' due' : '') + '</span>' + (all.length ? '<button class="btn" id="due-copy">Copy list</button>' : '') + '</div>' +
+    (tot.all ? '<div class="coll">' + '<span>Collected ' + fmt(tot.all) + '</span>' + METHODS.filter(m => tot[m]).map(m => '<span>' + esc(m) + ' ' + fmt(tot[m]) + '</span>').join('') + '</div>' : '') +
+    (rows || '<p class="empty">' + (all.length ? 'No unpaid vendors match the search, category or filter.' : 'Everyone is paid up. Tap the $ Paid button in a tent to mark it unpaid.') + '</p>') + paysHtml;
+}
+$('due').addEventListener('click', e => {
+  if (!canWrite && e.target.closest('[data-pay],[data-m],[data-undo]')) { toast('View only.'); return; }
+  const pb = e.target.closest('[data-pay]');
+  if (pb) { payOpen = pb.dataset.pay; renderDue(); const i = $('due-amt'); if (i && !i.value) i.focus(); return; }
+  if (e.target.closest('[data-cancel]')) { payOpen = null; renderDue(); return; }
+  const mb = e.target.closest('[data-m]');
+  if (mb) {
+    const id = mb.dataset.id, amt = money($('due-amt') && $('due-amt').value);
+    if (!amt) { toast('Enter the amount paid first.'); $('due-amt').focus(); return; }
+    recordPay(id, amt, mb.dataset.m, $('due-note') ? $('due-note').value : ''); payOpen = null; changed(); toast('Tent ' + S.tents[id].l + ' paid ' + fmt(amt) + ' by ' + mb.dataset.m + '.'); return;
+  }
+  const ub = e.target.closest('[data-undo]');
+  if (ub) {
+    if (!ub.dataset.arm) { ub.dataset.arm = '1'; ub.textContent = 'Undo?'; setTimeout(() => { if (ub.isConnected) { ub.dataset.arm = ''; ub.textContent = '×'; } }, 3000); return; }
+    undoPay(+ub.dataset.undo); changed(); toast('Payment removed. The vendor is marked unpaid again.'); return;
+  }
+  const w = e.target.closest('.who'); if (w) { open(w.dataset.id); return; }
+  if (e.target.id === 'due-copy') {
+    const all = ids().filter(id => get(id).u);
+    const txt = 'Unpaid vendors (' + all.length + ')\n' + all.map(id => { const b = get(id); return '#' + S.tents[id].l + ' ' + (b.n || '') + (money(b.a) ? ' ' + fmt(money(b.a)) : '') + (b.dn ? ' · ' + b.dn : '') + (b.p ? ' (' + b.p + ')' : ''); }).join('\n');
+    copyText(txt, 'Unpaid list copied.');
+  }
+});
+$('q').addEventListener('input', () => {
+  const q = $('q').value.trim().toLowerCase();
+  sset('-q', $('q').value || null); $('qx').hidden = !$('q').value;
+  hitId = (q && Object.keys(S.tents).find(id => String(S.tents[id].l).toLowerCase() === q)) || null;
+  render();
+  if (hitId && mode === 'map') focusTent(hitId);
+});
+$('menu').addEventListener('click', () => { $('m-ros-t').firstChild.textContent = 'Unassigned vendors (' + S.roster.length + ')'; $('m-rel-s').textContent = openSpots().length + ' open spot' + (openSpots().length === 1 ? '' : 's') + ' · ' + S.roster.length + ' standby vendor' + (S.roster.length === 1 ? '' : 's'); $('m-days-s').textContent = 'Now: ' + S.ev.name + (S.ev.date ? ' · ' + fdate(S.ev.date) : '') + ' · ' + (Object.keys(S.events).length + 1) + ' saved'; $('copybox').hidden = true; $('m-edit').firstChild.firstChild.textContent = editMode ? 'Finish editing layout' : 'Edit layout'; $('msheet').classList.add('on'); });
+$('m-close').addEventListener('click', () => $('msheet').classList.remove('on'));
+$('quick').checked = store('-quick') === '1';
+$('quick').addEventListener('change', () => store('-quick', $('quick').checked ? '1' : '0'));
+function setEdit(on) {
+  if (on && !canWrite) { toast("View only: you can't change the layout."); return; }
+  editMode = on; if (on) mode = 'map'; render();
+}
+$('m-edit').addEventListener('click', () => { $('msheet').classList.remove('on'); setEdit(!editMode); });
+$('done').addEventListener('click', () => setEdit(false));
+$('add').addEventListener('click', () => {
+  const nums = Object.values(S.tents).map(t => parseInt(t.l, 10)).filter(n => !isNaN(n));
+  const id = 'x' + Date.now().toString(36);
+  const cx = (vw / 2 - V.tx) / V.s, cy = (vh / 2 - V.ty) / V.s;
+  let sec = 'coast', bd = 1e12;
+  ids().forEach(o => { const p = pos(o), d = (p[0] - cx) ** 2 + (p[1] - cy) ** 2; if (d < bd) { bd = d; sec = S.tents[o].sec; } });
+  S.tents[id] = {sec, l: String((nums.length ? Math.max.apply(null, nums) : 0) + 1), fx: Math.round(cx), fy: Math.round(cy)};
+  changed(true); open(id);
+});
+$('m-reset').addEventListener('click', () => { $('msheet').classList.remove('on'); $('cf').classList.add('on'); });
+$('cf-no').addEventListener('click', () => $('cf').classList.remove('on'));
+$('cf-yes').addEventListener('click', () => {
+  Object.keys(S.booths).forEach(id => put(id, {s: 'open', at: null, ck: null, lo: null}));
+  logx('Reset all statuses'); $('cf').classList.remove('on'); changed(); toast('All tents are white again.');
+});
+$('m-copy').addEventListener('click', () => {
+  const gr = {here:[], coming:[], out:[], open:[]};
+  ids().forEach(id => { const b = get(id); gr[st(id)].push('#' + S.tents[id].l + (b.n ? ' ' + b.n : '') + (b.u ? ' [UNPAID' + (money(b.a) ? ' ' + fmt(money(b.a)) : '') + ']' : '') + (b.p ? ' (' + b.p + ')' : '')); });
+  const txt = 'Christmas Fest check-in, ' + new Date().toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) + '\n\n' +
+    ['here','coming','out','open'].map(k => LABEL[k] + ' (' + gr[k].length + '):\n' + (gr[k].join('\n') || '—')).join('\n\n') + (S.roster.length ? '\n\nNo tent yet (' + S.roster.length + '):\n' + S.roster.map(r => r.n + (r.p ? ' (' + r.p + ')' : '')).join('\n') : '');
+  const box = $('copybox'); box.value = txt;
+  const fail = () => { box.hidden = false; box.focus(); box.select(); toast('Copy is blocked here. Select the list below and copy it.'); };
+  try { navigator.clipboard.writeText(txt).then(() => toast('Status list copied.'), fail); } catch (e) { fail(); }
+});
+
+/* ---------- v4: market tools ---------- */
+const METHODS = ['Cash', 'Zelle', 'Venmo', 'Cash App', 'Card', 'Check', 'Other'];
+const CATS = ['Food & drink', 'Bakery & sweets', 'Produce & farm', 'Bath, body & home', 'Clothing & jewelry', 'Crafts & gifts', 'Services & other'];
+const CATRX = [
+  ['Produce & farm', /produce|farm|microgreen|honey|\bbees?\b|mushroom|garden|flower|petal|plant|\beggs?\b|hens/i],
+  ['Services & other', /rental|leaf ?filter|volunteer|insurance|realty|cleaning|tupperware/i],
+  ['Bath, body & home', /soap|candle|body|wellness|bath|lotion|natural/i],
+  ['Food & drink', /\bdips?\b|guac|lobster|\bice\b|kettle|hot ?sauce|\bjams?\b|peanut|cheese|empanada|brew|\bbar\b|kitchen|catering|canning|taco|coffee|lemonade|spice|delight|\bfood|\beats\b|chorizo|oyster|pickle|whisk/i],
+  ['Bakery & sweets', /bake|bakery|cookie|biscuit|bread|sweet|cake|rolls|delectable|candy|fudge|treat/i],
+  ['Clothing & jewelry', /jewel|crochet|stitch|thread|\btees?\b|poncho|\bties\b|apparel|clothing|\bbows?\b|charms|stones|boutique/i],
+  ['Crafts & gifts', /design|creation|craft|\bart\b|gallery|photo|paint|wood|tumbler|bottle|mailbox|furniture|printing|wreath|resin|graphic|custom|gift|pots|emporium|display|names|filament|glass|copper|squish|slime|shop|collective|tradition|panache|luxe/i]
+];
+const guessCat = n => { for (const [c, rx] of CATRX) if (rx.test(n || '')) return c; return ''; };
+const catSelect = () => '<select class="catf" aria-label="Filter by category" autocomplete="off"><option value="">All categories</option>' + CATS.map(c => '<option value="' + esc(c) + '"' + (catF === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>';
+document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('catf')) { catF = e.target.value; sset('-cat', catF || null); render(); } });
+
+const pad = n => String(n).padStart(2, '0');
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const toMin = s => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const minOf = ms => { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
+const hhmm = s => { const m = toMin(s); if (m == null) return ''; const d = new Date(2000, 0, 1, Math.floor(m / 60), m % 60); return d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); };
+const fdate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'}) : ''; };
+const dayOf = ms => { const d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const lateAt = (at, date) => { const lim = toMin(S.cfg.arrive), dt = date === undefined ? S.ev.date : date; return !!at && lim != null && minOf(at) > lim && (!dt || dayOf(at) === dt); };
+const lateB = (b, date) => b.lo === 'late' ? true : b.lo === 'on' ? false : (!!S.cfg.autoLate && lateAt(b.at, date));
+const isLate = id => st(id) === 'here' && lateB(get(id));
+const who = () => ME.name || store('-who') || 'Helper';
+function logx(m) { S.log.push({t: Date.now(), w: who(), m, u: ME.uid}); if (S.log.length > 400) S.log.splice(0, S.log.length - 400); }
+function copyText(txt, ok) {
+  const fail = () => toast('Copy is blocked here. Press and hold the text to select it instead.');
+  try { navigator.clipboard.writeText(txt).then(() => toast(ok), fail); } catch (e) { fail(); }
+}
+
+/* linked doubles */
+function linkedOf(id) { const k = get(id).lk; return k ? Object.keys(S.booths).filter(x => x !== id && S.booths[x].lk === k && S.tents[x]) : []; }
+function autoLink() {
+  const groups = {};
+  Object.keys(S.booths).forEach(id => { const n = get(id).n; if (!n || get(id).lk || !S.tents[id]) return; const base = n.replace(/\s*x\s*\d+\s*$/i, '').trim().toLowerCase(); (groups[base] = groups[base] || []).push(id); });
+  Object.keys(groups).forEach(base => { const l = groups[base]; if (l.length > 1 && l.some(id => /x\s*\d+\s*$/i.test(get(id).n))) l.forEach(id => put(id, {lk: 'g:' + base})); });
+}
+function linkTents(a, b) { const k = get(a).lk || get(b).lk || 'g' + Date.now().toString(36); put(a, {lk: k}); put(b, {lk: k}); }
+function unlinkTent(id) {
+  const k = get(id).lk; if (!k) return;
+  put(id, {lk: null});
+  const rest = Object.keys(S.booths).filter(x => S.booths[x].lk === k);
+  if (rest.length === 1) put(rest[0], {lk: null});
+}
+
+/* payments */
+function payTotals() { const t = {all: 0}; S.pay.forEach(p => { t.all += p.amt; t[p.m] = (t[p.m] || 0) + p.amt; }); return t; }
+function recordPay(id, amt, m, note) {
+  const b = get(id), nt = String(note || '').trim().slice(0, 60);
+  S.pay.push({id, l: S.tents[id].l, n: b.n || '', amt, m, note: nt || undefined, t: Date.now(), w: who()});
+  put(id, {u: null, a: null, dn: null});
+  logx('Tent ' + S.tents[id].l + (b.n ? ' (' + b.n + ')' : '') + ': paid ' + fmt(amt) + ' by ' + m + (nt ? ' · ' + nt : ''));
+}
+const payLine = p => fmt(p.amt) + ' · ' + p.m + (p.note ? ' · ' + p.note : '');
+function undoPay(i) {
+  const p = S.pay[i]; if (!p) return;
+  S.pay.splice(i, 1);
+  if (S.tents[p.id]) put(p.id, {u: 1, a: String(p.amt), dn: p.note || null});
+  logx('Payment undone: ' + fmt(p.amt) + ' ' + p.m + ' for tent ' + p.l);
+}
+
+/* vendor history */
+const norm = n => String(n || '').toLowerCase().replace(/\s*x\s*\d+\s*$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function evList() {
+  return [{id: S.cur, name: S.ev.name, date: S.ev.date, booths: S.booths, roster: S.roster, pay: S.pay, log: S.log, cur: true}]
+    .concat(Object.keys(S.events).map(k => Object.assign({id: k}, S.events[k])))
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+}
+function vendorStats(n) {
+  const key = norm(n), r = {booked: 0, came: 0, late: 0, ns: 0, paid: 0, tier: ''};
+  if (!key) return r;
+  const today = todayStr();
+  evList().forEach(ev => {
+    const bs = Object.values(ev.booths || {}).filter(b => norm(b.n) === key);
+    if (bs.length) {
+      r.booked++;
+      if (bs.some(b => b.s === 'here')) { r.came++; if (bs.some(b => b.s === 'here' && lateB(b, ev.date || ''))) r.late++; }
+      else if (bs.some(b => b.s === 'out') || (ev.date && ev.date < today)) r.ns++;
+    }
+    (ev.pay || []).forEach(p => { if (norm(p.n) === key) r.paid += p.amt; });
+  });
+  r.tier = r.came >= 6 ? 'Gold' : r.came >= 3 ? 'Silver' : r.came >= 1 ? 'Bronze' : '';
+  return r;
+}
+
+/* tent sheet extras */
+function updCalls() {
+  const raw = $('sh-p').value.trim(), d = raw.replace(/[^\d+]/g, '');
+  $('sh-calls').hidden = d.replace(/\D/g, '').length < 7;
+  $('sh-call').href = 'tel:' + d; $('sh-text').href = 'sms:' + d; $('sh-pnum').textContent = raw;
+}
+$('sh-p').addEventListener('input', updCalls);
+function renderSheetPays(id) {
+  const n = norm(get(id).n);
+  $('sh-pays').innerHTML = S.pay.map((p, i) => ({p, i})).filter(({p}) => p.id === id || (n && norm(p.n) === n))
+    .map(({p, i}) => '<div class="payl"><span>Paid ' + esc(payLine(p)) + ' · ' + clock(p.t) + '</span><button data-pu="' + i + '" aria-label="Undo payment">×</button></div>').join('');
+}
+function fillSheetExtras(id) {
+  const b = get(id);
+  $('sh-ck').innerHTML = '<label class="lateck"><input type="checkbox" id="sh-lateck"' + (isLate(id) ? ' checked' : '') + '>Arrived late</label>' + (S.cfg.checks.length ? S.cfg.checks.map((c, i) => '<label><input type="checkbox" data-ck="' + i + '"' + ((b.ck || {})[c] ? ' checked' : '') + '>' + esc(c) + '</label>').join('') : '');
+  $('sh-cat').innerHTML = '<option value="">No category</option>' + CATS.map(c => '<option value="' + esc(c) + '"' + (b.c === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+  $('sh-cat').value = CATS.includes(b.c) ? b.c : '';
+  fillTime(id);
+  $('sh-mrow').innerHTML = METHODS.map(m => '<button type="button" data-m="' + esc(m) + '">' + esc(m) + '</button>').join('');
+  updCalls();
+  const ln = linkedOf(id);
+  $('sh-lki').hidden = !ln.length; $('sh-lkrow').hidden = !!ln.length; $('sh-lk').value = '';
+  $('sh-lkt').textContent = ln.length ? 'Linked with tent ' + ln.map(x => S.tents[x].l).join(', ') + '. Status changes apply to all of them.' : '';
+  renderSheetPays(id);
+  const r = vendorStats(b.n);
+  $('sh-tier').hidden = editMode || !r.tier; $('sh-tier').textContent = r.tier + ' vendor';
+  $('sh-hist').textContent = b.n && r.booked ? 'History: ' + r.came + ' of ' + r.booked + ' market' + (r.booked === 1 ? '' : 's') + ' attended · ' + r.late + ' late · ' + r.ns + ' no-show' + (r.ns === 1 ? '' : 's') + (r.paid ? ' · ' + fmt(r.paid) + ' paid' : '') : '';
+}
+function updMeta(id) {
+  const t = S.tents[id], b = get(id), s = st(id), area = (AREAS.find(a => a.id === t.sec) || {}).name || '';
+  $('sh-m').textContent = [area, LABEL[s] + (b.at ? ' since ' + clock(b.at) : '') + (s !== 'open' && b.sb ? ' by ' + whoName(b) : '')].join(' · ') + (b.mv ? ' · moved from tent ' + b.mv : '');
+  $('sh-late').hidden = editMode || !isLate(id);
+}
+function fillTime(id) {
+  const b = get(id), here = st(id) === 'here';
+  $('sh-tm').hidden = editMode || !here;
+  if (!here) return;
+  $('sh-tm').open = sget('-tmo') === '1';
+  const d = b.at ? new Date(b.at) : null;
+  $('sh-at').value = d ? pad(d.getHours()) + ':' + pad(d.getMinutes()) : '';
+  $('sh-tms').textContent = (b.at ? clock(b.at) : 'No time') + (isLate(id) ? ' · Late' : '');
+  $('sh-tmn').textContent = S.cfg.autoLate ? 'Late is flagged automatically after ' + hhmm(S.cfg.arrive) + '. Untick Arrived late in the checklist to clear it.' : 'Fix the time here if it was recorded wrong. Late is ticked by hand in the checklist.';
+}
+$('sh-tm').addEventListener('toggle', () => sset('-tmo', $('sh-tm').open ? '1' : null));
+$('sh-at').addEventListener('change', () => {
+  const id = editing; if (id == null || !$('sh-at').value) return;
+  if (!canWrite) { toast('View only.'); fillTime(id); return; }
+  const m = toMin($('sh-at').value); if (m == null) return;
+  const b = get(id), ds = S.ev.date || dayOf(b.at || Date.now()), q = ds.split('-').map(Number);
+  const t = new Date(q[0], q[1] - 1, q[2], Math.floor(m / 60), m % 60).getTime();
+  saveSheet(id);
+  [id].concat(linkedOf(id)).forEach(x => { if (st(x) === 'here') put(x, {at: t}); });
+  logx('Tent ' + S.tents[id].l + (b.n ? ' (' + b.n + ')' : '') + ': check-in time set to ' + clock(t));
+  changed(); updMeta(id); fillTime(id);
+  toast('Check-in time set to ' + clock(t) + (isLate(id) ? ' · late' : ' · on time') + '.');
+});
+$('sh-cat').addEventListener('change', () => {
+  const id = editing; if (id == null) return;
+  if (!canWrite) { toast('View only.'); $('sh-cat').value = get(id).c || ''; return; }
+  saveSheet(id); put(id, {c: $('sh-cat').value || null});
+  logx('Tent ' + S.tents[id].l + ': category ' + ($('sh-cat').value || 'cleared'));
+  changed();
+});
+$('sh-ck').addEventListener('change', e => {
+  if (e.target.id !== 'sh-lateck' || editing == null) return;
+  const id = editing, on = e.target.checked;
+  if (!canWrite) { e.target.checked = !on; toast('View only.'); return; }
+  saveSheet(id);
+  const sn = snapOf(id);
+  if (on && st(id) !== 'here') setStatus(id, 'here', true);
+  [id].concat(linkedOf(id)).forEach(x => put(x, {lo: on ? 'late' : (S.cfg.autoLate && lateAt(get(x).at) ? 'on' : null)}));
+  logx('Tent ' + S.tents[id].l + (get(id).n ? ' (' + get(id).n + ')' : '') + ': ' + (on ? 'marked late' : 'late cleared'));
+  changed(); updMeta(id); fillTime(id);
+  if (on && sn.some(([x, b]) => !b || b.s !== 'here')) offerUndo('Tent ' + S.tents[id].l + ' marked Here and late', sn);
+});
+$('sh-ck').addEventListener('change', e => {
+  const i = e.target.dataset.ck; if (i == null || editing == null) return;
+  if (!canWrite) { e.target.checked = !e.target.checked; toast('View only.'); return; }
+  const c = S.cfg.checks[+i], ck = Object.assign({}, get(editing).ck);
+  if (e.target.checked) ck[c] = 1; else delete ck[c];
+  saveSheet(editing); put(editing, {ck: Object.keys(ck).length ? ck : null});
+  logx('Tent ' + S.tents[editing].l + ': ' + (e.target.checked ? '✓ ' : 'unchecked ') + c);
+  changed();
+});
+$('sh-mrow').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b || editing == null) return;
+  if (!canWrite) { toast('View only.'); return; }
+  const amt = money($('sh-amt').value);
+  if (!amt) { toast('Enter the amount paid first.'); $('sh-amt').focus(); return; }
+  const id = editing, nt = $('sh-dn').value; saveSheet(id); recordPay(id, amt, b.dataset.m, nt); close(); changed();
+  toast('Tent ' + S.tents[id].l + ' paid ' + fmt(amt) + ' by ' + b.dataset.m + '.');
+});
+$('sh-pays').addEventListener('click', e => {
+  const b = e.target.closest('[data-pu]'); if (!b || editing == null) return;
+  if (!canWrite) { toast('View only.'); return; }
+  if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Undo?'; return; }
+  const id = editing; saveSheet(id); undoPay(+b.dataset.pu); changed(); open(id); toast('Payment removed. Marked unpaid again.');
+});
+$('sh-lkb').addEventListener('click', () => {
+  const id = editing; if (id == null) return;
+  if (!canWrite) { toast('View only.'); return; }
+  const to = findTent($('sh-lk').value);
+  if (!to) { toast('There is no tent ' + ($('sh-lk').value.trim() || 'with that number') + ' on the map.'); return; }
+  if (to === id) { toast('That is this tent.'); return; }
+  saveSheet(id); linkTents(id, to); logx('Linked tents ' + S.tents[id].l + ' and ' + S.tents[to].l); changed(); open(id);
+  toast('Tents ' + S.tents[id].l + ' and ' + S.tents[to].l + ' are linked.');
+});
+$('sh-unlk').addEventListener('click', () => {
+  const id = editing; if (id == null) return;
+  if (!canWrite) { toast('View only.'); return; }
+  saveSheet(id); unlinkTent(id); logx('Unlinked tent ' + S.tents[id].l); changed(); open(id);
+});
+
+/* fill open spots (no-show release) */
+const waiting = () => ids().filter(id => st(id) === 'open' && get(id).n);
+const openSpots = () => ids().filter(id => st(id) === 'out' || !get(id).n);
+function fillNames() { $('names').innerHTML = S.roster.filter(r => !r.ns).map(r => '<option value="' + esc(r.n) + '">').join(''); }
+function renderRel() {
+  fillNames();
+  const w = waiting(), sp = openSpots();
+  $('r-m').textContent = 'No-shows are released at ' + hhmm(S.cfg.release) + '. ' + w.length + ' vendor' + (w.length === 1 ? ' has' : 's have') + "n't checked in · " + sp.length + ' open spot' + (sp.length === 1 ? '' : 's') + ' · ' + S.roster.filter(r => !r.ns).length + ' standby.';
+  $('r-sweep').hidden = !w.length;
+  $('r-sweep').textContent = 'Mark ' + w.length + ' unchecked vendor' + (w.length === 1 ? '' : 's') + ' Not here';
+  $('r-list').innerHTML = sp.length ? sp.map(id => {
+    const b = get(id);
+    return '<div class="rrow"><div class="tn s-' + st(id) + '">' + esc(S.tents[id].l) + '</div><div><strong>' + (b.n ? esc(b.n) : 'Empty tent') + '</strong><small>' + (b.n ? 'Not here · goes to unassigned if replaced' : 'No vendor assigned') + '</small></div><div class="move"><button class="repl" data-pick="' + esc(id) + '"><span aria-hidden="true">⇄</span> ' + (b.n ? 'Replace with…' : 'Fill with…') + '</button></div></div>';
+  }).join('') : '<p class="empty">No open spots. Every tent has a vendor who is here, coming or not checked yet.</p>';
+}
+function placeStandby(id, name) {
+  const nm = name.trim(); if (!nm) { toast('Type or pick a vendor name.'); return false; }
+  const old = Object.assign({}, get(id));
+  if (old.n && old.n.toLowerCase() !== nm.toLowerCase() && !S.roster.some(r => r.n.toLowerCase() === old.n.toLowerCase())) S.roster.push({n: old.n, p: old.p || '', ns: S.tents[id].l, u: old.u || null, a: old.a || null});
+  if (old.lk) unlinkTent(id);
+  const ri = S.roster.findIndex(r => !r.ns && r.n.toLowerCase() === nm.toLowerCase());
+  const rp = ri >= 0 ? S.roster.splice(ri, 1)[0] : null;
+  delete S.booths[id];
+  put(id, {n: nm, p: rp ? rp.p : '', s: 'here', at: Date.now(), c: guessCat(nm) || null, u: rp && rp.u ? 1 : null, a: rp && rp.u ? rp.a : null});
+  logx('Tent ' + S.tents[id].l + ': spot given to ' + nm + (old.n ? ' (no-show: ' + old.n + ')' : ''));
+  return true;
+}
+$('m-rel').addEventListener('click', () => { $('msheet').classList.remove('on'); renderRel(); $('rsheet').classList.add('on'); });
+$('r-c').addEventListener('click', () => $('rsheet').classList.remove('on'));
+$('r-sweep').addEventListener('click', () => {
+  if (!canWrite) { toast('View only.'); return; }
+  const w = waiting(), b = $('r-sweep');
+  if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Tap again to mark ' + w.length + ' Not here'; setTimeout(() => { b.dataset.arm = ''; if ($('rsheet').classList.contains('on')) renderRel(); }, 3500); return; }
+  b.dataset.arm = '';
+  const t = Date.now(); w.forEach(id => put(id, {s: 'out', at: t}));
+  logx('Released no-shows: ' + w.length + ' vendors marked Not here'); changed(); renderRel(); toast(w.length + ' vendors marked Not here.');
+});
+$('r-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick]'); if (!b) return;
+  if (!canWrite) { toast('View only.'); return; }
+  openPicker(b.dataset.pick);
+});
+function renderRelease() {
+  const n = waiting().length, lim = toMin(S.cfg.release), now = new Date();
+  const show = mode === 'map' && !editMode && !relHide && n > 0 && S.ev.date === todayStr() && lim != null && now.getHours() * 60 + now.getMinutes() >= lim;
+  $('relb').hidden = !show;
+  if (show) $('relb-t').textContent = 'It’s past ' + hhmm(S.cfg.release) + '. ' + n + ' vendor' + (n === 1 ? ' hasn’t' : 's haven’t') + ' checked in.';
+}
+$('relb-go').addEventListener('click', () => { renderRel(); $('rsheet').classList.add('on'); });
+$('relb-x').addEventListener('click', () => { relHide = true; sset('-relh', '1'); renderRelease(); });
+
+/* text vendors */
+const GROUPS = [['coming', 'Coming'], ['open', 'Unchecked'], ['out', 'Not here'], ['here', 'Here'], ['unpaid', 'Unpaid'], ['all', 'Everyone']];
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function tIds(g) { return ids().filter(id => get(id).n && (g === 'all' || (g === 'unpaid' ? get(id).u : st(id) === g))); }
+function tNums(g) { const seen = new Set(); tIds(g).forEach(id => { const d = String(get(id).p || '').replace(/\D/g, ''); if (d.length >= 10) seen.add(d.length === 10 ? '+1' + d : '+' + d); }); return [...seen]; }
+function renderText() {
+  $('t-grp').innerHTML = GROUPS.map(([k, l]) => '<button data-g="' + k + '" aria-pressed="' + (tGroup === k) + '">' + l + ' (' + tIds(k).length + ')</button>').join('');
+  const list = tIds(tGroup), nums = tNums(tGroup), miss = list.filter(id => String(get(id).p || '').replace(/\D/g, '').length < 10);
+  $('t-sum').textContent = list.length + ' vendor' + (list.length === 1 ? '' : 's') + ' · ' + nums.length + ' phone number' + (nums.length === 1 ? '' : 's');
+  const a = $('t-open');
+  if (nums.length) { a.href = isIOS ? 'sms:/open?addresses=' + nums.join(',') : 'sms:' + nums.join(','); a.removeAttribute('aria-disabled'); a.style.opacity = ''; }
+  else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); a.style.opacity = '.4'; }
+  $('t-copy').disabled = !nums.length;
+  $('t-miss').textContent = (miss.length ? 'No phone number for: ' + miss.map(id => '#' + S.tents[id].l + ' ' + get(id).n).slice(0, 12).join(', ') + (miss.length > 12 ? ' and ' + (miss.length - 12) + ' more' : '') + '. ' : '') + "If Messages doesn't open from here, use Copy numbers.";
+}
+$('m-txt').addEventListener('click', () => { $('msheet').classList.remove('on'); renderText(); $('tsheet').classList.add('on'); });
+$('t-grp').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { tGroup = b.dataset.g; renderText(); } });
+$('t-copy').addEventListener('click', () => copyText(tNums(tGroup).join(', '), 'Phone numbers copied.'));
+$('t-c').addEventListener('click', () => $('tsheet').classList.remove('on'));
+
+/* end-of-day report */
+let repText = '';
+function renderReport() {
+  const all = ids().filter(id => get(id).n), c = {here: 0, coming: 0, out: 0, open: 0};
+  all.forEach(id => c[st(id)]++);
+  const late = all.filter(isLate), noshow = all.filter(id => st(id) === 'out' || st(id) === 'open'), coming = all.filter(id => st(id) === 'coming');
+  const tot = payTotals(), owed = ids().filter(id => get(id).u), owedSum = owed.reduce((t, id) => t + money(get(id).a), 0);
+  const gaps = all.filter(id => st(id) === 'here').map(id => ({id, miss: S.cfg.checks.filter(k => !(get(id).ck || {})[k])})).filter(g => g.miss.length);
+  const moved = all.filter(id => get(id).mv), cats = {};
+  all.forEach(id => { const k = get(id).c || 'No category'; cats[k] = (cats[k] || 0) + 1; });
+  const L = id => '#' + S.tents[id].l + ' ' + get(id).n;
+  const sec = (title, items) => items.length ? '<h4>' + esc(title) + ' (' + items.length + ')</h4><ul>' + items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>' : '';
+  const hist = Object.values(all.reduce((o, id) => { const k = norm(get(id).n); if (!o[k]) o[k] = {n: get(id).n.replace(/\s*x\s*\d+\s*$/i, ''), r: vendorStats(get(id).n)}; return o; }, {})).sort((a, b) => b.r.came - a.r.came || a.n.localeCompare(b.n));
+  const L1 = [
+    ['No-shows', noshow.map(L)], ['Still coming', coming.map(L)], ['Late arrivals', late.map(id => L(id) + ' at ' + clock(get(id).at))],
+    ['Setup checklist gaps', gaps.map(g => L(g.id) + ': missing ' + g.miss.join(', '))], ['Still owed', owed.map(id => '#' + S.tents[id].l + ' ' + (get(id).n || '') + (money(get(id).a) ? ' ' + fmt(money(get(id).a)) : '') + (get(id).dn ? ' · ' + get(id).dn : ''))],
+    ['Payments taken', S.pay.map(p => '#' + p.l + ' ' + p.n + ': ' + payLine(p) + ' at ' + clock(p.t))],
+    ['Checked in by helper', helperLines()],
+    ['Moved vendors', moved.map(id => L(id) + ' (from tent ' + get(id).mv + ')')], ['Unassigned and standby', S.roster.map(r => r.n + (r.ns ? ' (no-show from tent ' + r.ns + ')' : ''))]
+  ];
+  $('p-body').innerHTML = '<p class="meta">' + esc(S.ev.name) + (S.ev.date ? ' · ' + esc(fdate(S.ev.date)) : '') + ' · as of ' + clock(Date.now()) + '</p>' +
+    '<div class="kpis"><div><b>' + c.here + '</b><span>Here (' + late.length + ' late)</span></div><div><b>' + noshow.length + '</b><span>Not here or unchecked</span></div><div><b>' + fmt(tot.all) + '</b><span>Collected</span></div><div><b>' + fmt(owedSum) + '</b><span>Still owed (' + owed.length + ')</span></div></div>' +
+    (tot.all ? '<h4>Collected by method</h4><ul>' + METHODS.filter(m => tot[m]).map(m => '<li>' + esc(m) + ': ' + fmt(tot[m]) + '</li>').join('') + '</ul>' : '') +
+    L1.map(([t, i]) => sec(t, i)).join('') +
+    '<h4>Vendors by category</h4><ul>' + Object.keys(cats).sort().map(k => '<li>' + esc(k) + ': ' + cats[k] + '</li>').join('') + '</ul>' +
+    '<details><summary>Vendor history across all market days (' + hist.length + ')</summary><table><thead><tr><th>Vendor</th><th class="n">Came</th><th class="n">Late</th><th class="n">No-show</th><th>Tier</th></tr></thead><tbody>' +
+    hist.map(h => '<tr><td>' + esc(h.n) + '</td><td class="n">' + h.r.came + '/' + h.r.booked + '</td><td class="n">' + h.r.late + '</td><td class="n">' + h.r.ns + '</td><td>' + (h.r.tier || '—') + '</td></tr>').join('') + '</tbody></table></details>';
+  repText = S.ev.name + (S.ev.date ? ' · ' + fdate(S.ev.date) : '') + ' · report as of ' + clock(Date.now()) + '\n\n' +
+    'Here: ' + c.here + ' (' + late.length + ' late) · Coming: ' + c.coming + ' · Not here or unchecked: ' + noshow.length + '\n' +
+    'Collected: ' + fmt(tot.all) + (tot.all ? ' (' + METHODS.filter(m => tot[m]).map(m => m + ' ' + fmt(tot[m])).join(', ') + ')' : '') + ' · Still owed: ' + fmt(owedSum) + '\n' +
+    L1.filter(([, i]) => i.length).map(([t, i]) => '\n' + t + ' (' + i.length + '):\n' + i.join('\n')).join('\n') +
+    '\n\nBy category:\n' + Object.keys(cats).sort().map(k => k + ': ' + cats[k]).join('\n');
+}
+$('m-rep').addEventListener('click', () => { $('msheet').classList.remove('on'); SYNC.loadHist().catch(() => {}); renderReport(); $('psheet').classList.add('on'); });
+$('p-c').addEventListener('click', () => $('psheet').classList.remove('on'));
+$('p-copy').addEventListener('click', () => { renderReport(); copyText(repText, 'Report copied.'); });
+
+/* market days */
+function renderHeader() {
+  $('ev-n').textContent = S.ev.name || 'Market';
+  $('ev-d').textContent = (S.ev.date ? fdate(S.ev.date) + ' · ' : '') + 'Vendor check-in';
+}
+function renderDays() {
+  $('d-list').innerHTML = evList().map(e => {
+    const bs = Object.values(e.booths || {}), named = bs.filter(b => b.n).length, here = bs.filter(b => b.s === 'here').length;
+    return '<div class="evr"><div><strong>' + esc(e.name || 'Market') + '</strong><small>' + (e.date ? esc(fdate(e.date)) + ' · ' : '') + (e.stub ? 'loading…' : named + ' vendors · ' + here + ' came') + '</small></div>' +
+      (e.cur ? '<span class="tag tier">Open now</span>' : '<button class="btn" data-ev="' + esc(e.id) + '">Open</button><button class="btn del" data-evdel="' + esc(e.id) + '" style="margin:0">Delete</button>') + '</div>';
+  }).join('');
+}
+function snapshot() { return {name: S.ev.name, date: S.ev.date, booths: S.booths, roster: S.roster, pay: S.pay, log: S.log}; }
+function switchEvent(id) {
+  const e = S.events[id]; if (!e) return;
+  S.events[S.cur] = snapshot(); delete S.events[id];
+  S.cur = id; S.ev = {name: e.name || 'Market', date: e.date || ''}; S.booths = e.booths || {}; S.roster = e.roster || []; S.pay = e.pay || []; S.log = e.log || [];
+  filter = null; payOpen = null; relHide = false;
+}
+$('evbtn').addEventListener('click', () => { if (VIEW) return; SYNC.loadHist().catch(() => {}); renderDays(); $('d-name').value = ''; $('d-date').value = ''; $('dsheet').classList.add('on'); });
+$('m-days').addEventListener('click', () => { $('msheet').classList.remove('on'); SYNC.loadHist().catch(() => {}); renderDays(); $('dsheet').classList.add('on'); });
+$('d-c').addEventListener('click', () => $('dsheet').classList.remove('on'));
+$('d-list').addEventListener('click', e => {
+  const o = e.target.closest('[data-ev]'), d = e.target.closest('[data-evdel]');
+  if ((o || d) && !canWrite) { toast('View only.'); return; }
+  const ev0 = (o || d) && S.events[(o || d).dataset.ev || (o || d).dataset.evdel];
+  if ((o || d) && (!ev0 || ev0.stub)) { toast('That market day is still loading. Try again in a moment.'); SYNC.loadHist().catch(() => {}); return; }
+  if (o) { const n = S.events[o.dataset.ev].name; switchEvent(o.dataset.ev); $('dsheet').classList.remove('on'); changed(true); toast('Opened ' + n + '.'); return; }
+  if (d) {
+    if (!d.dataset.arm) { d.dataset.arm = '1'; d.textContent = 'Tap to delete'; return; }
+    const n = S.events[d.dataset.evdel].name; delete S.events[d.dataset.evdel]; changed(); renderDays(); toast('Deleted ' + n + '.');
+  }
+});
+$('d-new').addEventListener('click', () => {
+  if (!canWrite) { toast('View only.'); return; }
+  const name = $('d-name').value.trim(), date = $('d-date').value;
+  if (!name) { toast('Give the market day a name.'); $('d-name').focus(); return; }
+  const copy = $('d-copy').checked, nb = {};
+  if (copy) Object.keys(S.booths).forEach(k => { const b = S.booths[k]; if (b.n) nb[k] = JSON.parse(JSON.stringify({n: b.n, p: b.p || undefined, c: b.c || undefined, lk: b.lk || undefined})); });
+  const roster = copy ? S.roster.filter(r => !r.ns).map(r => ({n: r.n, p: r.p || ''})) : [];
+  S.events[S.cur] = snapshot();
+  S.cur = 'e' + Date.now().toString(36); S.ev = {name, date}; S.booths = nb; S.roster = roster; S.pay = []; S.log = [];
+  filter = null; payOpen = null; relHide = false;
+  logx('Started market day ' + name + (copy ? ' (copied ' + Object.keys(nb).length + ' vendors)' : ''));
+  $('dsheet').classList.remove('on'); changed(true); toast(name + ' is ready.');
+});
+
+/* settings */
+$('m-set').addEventListener('click', () => {
+  $('msheet').classList.remove('on');
+  $('g-name').value = S.ev.name || ''; $('g-date').value = S.ev.date || '';
+  $('g-arr').value = S.cfg.arrive || ''; $('g-rel').value = S.cfg.release || ''; $('g-set').value = S.cfg.setup || '';
+  $('g-ck').value = S.cfg.checks.join('\n'); $('g-who').value = ME.name || store('-who') || ''; fillShare(); $('g-auto').checked = !!S.cfg.autoLate;
+  $('gsheet').classList.add('on');
+});
+$('g-c').addEventListener('click', () => $('gsheet').classList.remove('on'));
+$('g-ok').addEventListener('click', () => {
+  SYNC.renameMe($('g-who').value);
+  if (!canWrite) { $('gsheet').classList.remove('on'); toast('Your name is saved. Other settings are view only.'); return; }
+  const name = $('g-name').value.trim();
+  if (!name) { toast('The market needs a name.'); $('g-name').focus(); return; }
+  S.ev.name = name; S.ev.date = $('g-date').value;
+  S.cfg.arrive = $('g-arr').value || S.cfg.arrive; S.cfg.release = $('g-rel').value || S.cfg.release; S.cfg.setup = $('g-set').value || S.cfg.setup;
+  S.cfg.autoLate = $('g-auto').checked;
+  S.cfg.checks = $('g-ck').value.split(/\r?\n/).map(s => s.trim().replace(/^_+|_+$/g, '').slice(0, 80)).filter(Boolean).slice(0, 10);
+  logx('Updated settings'); $('gsheet').classList.remove('on'); changed(); toast('Settings saved.');
+});
+
+/* activity log */
+$('m-log').addEventListener('click', () => { $('msheet').classList.remove('on'); openLog(); });
+function openLog(again) {
+  if (!again) SYNC.loadLog();
+  $('l-m').textContent = S.log.length ? S.log.length + ' change' + (S.log.length === 1 ? '' : 's') + ' for ' + S.ev.name + ', newest first.' : '';
+  $('l-list').innerHTML = S.log.length ? S.log.slice().reverse().map(x => '<div><time>' + clock(x.t) + '</time><span>' + esc(x.m) + '</span><small>' + (x.u && HELPERS[x.u] ? '<i class="ldot" style="background:' + esc(helperColor(x.u)) + '"></i>' : '') + esc(x.w) + '</small></div>').join('') : '<p class="empty">' + (again ? 'Nothing has changed yet for this market.' : 'Loading…') + '</p>';
+  $('lsheet').classList.add('on');
+}
+$('l-c').addEventListener('click', () => $('lsheet').classList.remove('on'));
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.scrim.on').forEach(s => { if (s.id !== 'scrim') s.classList.remove('on'); }); });
+function migrateOnce() {
+  if (S.mig4) return;
+  Object.keys(S.booths).forEach(id => { const b = get(id); if (b.n && !b.c) { const g = guessCat(b.n); if (g) put(id, {c: g}); } });
+  autoLink(); S.mig4 = 1;
+}
+
+/* ---------- comfort layer: undo, sheets, saved view state, safe saving ---------- */
+const snapOf = id => [id].concat(linkedOf(id)).map(x => [x, S.booths[x] ? JSON.parse(JSON.stringify(S.booths[x])) : null]);
+function showUndo(msg, snap, ms) {
+  toast(msg, 'Undo', () => {
+    if (!canWrite) { toast('View only.'); return; }
+    (Array.isArray(snap) ? snap : snap.b).forEach(([x, b]) => { if (b) S.booths[x] = b; else delete S.booths[x]; });
+    if (!Array.isArray(snap) && snap.r) S.roster = snap.r;
+    sset('-undo', null); logx('Undid: ' + msg); changed(); toast('Undone.');
+  }, ms);
+}
+function offerUndo(msg, snap) { sset('-undo', JSON.stringify({msg, snap, t: Date.now()})); showUndo(msg, snap, 6000); }
+function setDen(v) {
+  v = Math.min(2, Math.max(0, v)); if (v === listDen) return;
+  const lv = $('listview'), top = lv.getBoundingClientRect().top + ($('list').querySelector('.ltools') || {offsetHeight: 0}).offsetHeight;
+  const first = [...lv.querySelectorAll('.vrow')].find(r => r.getBoundingClientRect().bottom > top + 4);
+  const anchor = first && first.querySelector('.rmain').dataset.id;
+  listDen = v; store('-den', String(v)); renderList();
+  if (anchor) { const r = lv.querySelector('.rmain[data-id="' + anchor.replace(/"/g, '') + '"]'); if (r) { const tb = ($('list').querySelector('.ltools') || {offsetHeight: 0}).offsetHeight; lv.scrollTop += r.closest('.vrow').getBoundingClientRect().top - lv.getBoundingClientRect().top - tb - 6; } }
+  toast(['Full size', 'Compact', 'Smallest'][v] + ' list');
+}
+{
+  let d0 = 0;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  $('listview').addEventListener('touchstart', e => { if (e.touches.length === 2) d0 = dist(e.touches); }, {passive: true});
+  $('listview').addEventListener('touchmove', e => {
+    if (e.touches.length !== 2 || !d0) return;
+    e.preventDefault();
+    const r = dist(e.touches) / d0;
+    if (r < 0.72 && listDen < 2) { setDen(listDen + 1); d0 = dist(e.touches); }
+    else if (r > 1.38 && listDen > 0) { setDen(listDen - 1); d0 = dist(e.touches); }
+  }, {passive: false});
+  $('listview').addEventListener('touchend', e => { if (e.touches.length < 2) d0 = 0; });
+}
+function saveSel() { sset('-selm', selMode ? '1' : null); sset('-sel', sel.size ? JSON.stringify([...sel]) : null); }
+function bulkSet(arr, s, what) {
+  if (!canWrite) { toast('View only.'); return; }
+  const named = arr.filter(id => get(id).n && st(id) !== s);
+  if (!named.length) { toast('Nothing to change: those tents are already ' + LABEL[s] + ' or have no vendor.'); return; }
+  const all = new Set(); named.forEach(id => { all.add(id); linkedOf(id).forEach(x => all.add(x)); });
+  const snap = [...all].map(x => [x, S.booths[x] ? JSON.parse(JSON.stringify(S.booths[x])) : null]);
+  const t = Date.now();
+  all.forEach(x => { if (st(x) !== s) put(x, {s, at: s === 'open' ? null : t, lo: null}); });
+  const msg = named.length + ' tent' + (named.length === 1 ? '' : 's') + ' marked ' + LABEL[s] + (what ? ' in ' + what : '');
+  logx(msg + ': ' + named.map(id => S.tents[id].l).join(', '));
+  changed(); offerUndo(msg, snap);
+}
+/* replace vendor: one tap from a searchable list */
+let pickFor = null, pickItems = [];
+function pickCandidates(q) {
+  const ql = q.trim().toLowerCase(), m = s => !ql || String(s || '').toLowerCase().includes(ql);
+  const placed = new Set(ids().filter(k => get(k).n).map(k => norm(get(k).n)));
+  const seen = new Set();
+  const ros = S.roster.map((r, i) => ({k: 'ros', i, n: r.n, p: r.p, u: r.u, a: r.a, dn: r.dn, c: r.c, t: r.t,
+    sub: [r.ns ? 'no-show from tent ' + r.ns : r.fr ? 'was in tent ' + r.fr : 'unassigned', r.p, r.u ? 'unpaid' + (money(r.a) ? ' ' + fmt(money(r.a)) : '') : ''].filter(Boolean).join(' · ')}))
+    .filter(x => { seen.add(norm(x.n)); return m(x.n); });
+  const past = [];
+  evList().filter(e => !e.cur).forEach(e => Object.values(e.booths || {}).forEach(b => {
+    const k = norm(b.n);
+    if (b.n && !placed.has(k) && !seen.has(k)) { seen.add(k); if (m(b.n)) past.push({k: 'past', n: b.n, p: b.p, c: b.c, sub: 'from ' + (e.name || 'a past market') + (b.p ? ' · ' + b.p : '')}); }
+  }));
+  const tents = ql ? ids().filter(x => x !== pickFor && get(x).n && (m(get(x).n) || String(S.tents[x].l).toLowerCase() === ql))
+    .map(x => ({k: 'tent', id: x, n: get(x).n, sub: 'now in tent ' + S.tents[x].l + ' · ' + LABEL[st(x)] + ' · they swap places'})) : [];
+  const exact = ros.concat(past, tents).some(x => x.n.toLowerCase() === ql);
+  const nw = ql && !exact ? [{k: 'new', n: q.trim().slice(0, 90), sub: 'add as a new vendor'}] : [];
+  return [['', nw], ['Unassigned and standby', ros], ['Vendors from other market days', past], ['Vendors already in a tent', tents]];
+}
+function renderPicker() {
+  const groups = pickCandidates($('k-q').value);
+  pickItems = [];
+  const html = groups.filter(([, l]) => l.length).map(([title, l]) => (title ? '<p class="kh">' + esc(title) + ' (' + l.length + ')</p>' : '') +
+    l.map(x => { pickItems.push(x); return '<button class="kit' + (x.k === 'new' ? ' new' : '') + '" data-pi="' + (pickItems.length - 1) + '"><strong>' + (x.k === 'new' ? '+ ' : '') + esc(x.n) + '</strong><small>' + esc(x.sub) + '</small></button>'; }).join('')).join('');
+  $('k-list').innerHTML = html || '<p class="empty">' + ($('k-q').value.trim() ? 'No match.' : 'No unassigned vendors yet. Type a name above to add someone new, or search for a vendor who is already in a tent to swap them.') + '</p>';
+}
+function openPicker(id) {
+  if (!S.tents[id]) return;
+  if (!canWrite) { toast('View only.'); return; }
+  pickFor = id;
+  const b = get(id);
+  $('k-t').textContent = (b.n ? 'Replace tent ' : 'Fill tent ') + S.tents[id].l;
+  $('k-m').textContent = b.n ? 'Now: ' + b.n + (b.p ? ' · ' + b.p : '') + '. They move to the unassigned list, with their phone and unpaid amount, so nothing is lost.' : 'This tent is empty.';
+  $('k-q').value = ''; $('k-here').checked = true;
+  renderPicker();
+  $('ksheet').classList.add('on');
+}
+function replaceVendor(id, x, here) {
+  const L = S.tents[id].l, old = Object.assign({}, get(id));
+  const sn = {b: snapOf(id).concat(x.k === 'tent' ? snapOf(x.id) : []), r: JSON.parse(JSON.stringify(S.roster))};
+  if (x.k === 'tent') {
+    moveVendor(x.id, id);
+    if (here && st(id) !== 'here') setStatus(id, 'here', true);
+    logx('Tent ' + L + ': swapped ' + (old.n || 'empty') + ' with ' + x.n + ' from tent ' + S.tents[x.id].l);
+    return sn;
+  }
+  if (x.k === 'ros') S.roster.splice(x.i, 1);
+  if (old.n && !S.roster.some(r => norm(r.n) === norm(old.n))) {
+    const r = {n: old.n, p: old.p || '', fr: L};
+    if (old.s === 'out') r.ns = L;
+    if (old.u) { r.u = 1; r.a = old.a || ''; if (old.dn) r.dn = old.dn; }
+    if (old.c) r.c = old.c;
+    if (old.t) r.t = old.t;
+    S.roster.push(r);
+  }
+  if (old.lk) unlinkTent(id);
+  delete S.booths[id];
+  put(id, {n: x.n, p: x.p || '', c: x.c || guessCat(x.n) || null, t: x.t || null, u: x.u ? 1 : null, a: x.u ? (x.a || '') : null, dn: x.u ? (x.dn || null) : null, rp: old.n || null,
+    s: here ? 'here' : (old.s === 'here' || old.s === 'coming' ? old.s : null), at: here || old.s === 'here' || old.s === 'coming' ? Date.now() : null});
+  logx('Tent ' + L + ': ' + (old.n ? 'replaced ' + old.n + ' with ' : 'filled with ') + x.n);
+  return sn;
+}
+$('sh-rep').addEventListener('click', () => { const id = editing; if (id == null) return; closeTent(); openPicker(id); setTimeout(() => $('k-q').focus(), 80); });
+$('k-q').addEventListener('input', renderPicker);
+$('k-q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const f = $('k-list').querySelector('[data-pi]'); if (f) f.click(); } });
+$('k-c').addEventListener('click', () => $('ksheet').classList.remove('on'));
+$('k-list').addEventListener('click', e => {
+  const btn = e.target.closest('[data-pi]'), x = btn && pickItems[+btn.dataset.pi], id = pickFor;
+  if (!x || id == null || !S.tents[id]) return;
+  if (!canWrite) { toast('View only.'); return; }
+  const oldN = get(id).n, sn = replaceVendor(id, x, $('k-here').checked);
+  $('ksheet').classList.remove('on'); pickFor = null;
+  changed();
+  if ($('rsheet').classList.contains('on')) renderRel();
+  offerUndo('Tent ' + S.tents[id].l + ': ' + (oldN ? oldN + ' → ' : '') + get(id).n, sn);
+});
+
+function quickIn(id) {
+  if (!S.tents[id]) return;
+  if (!canWrite) { toast('View only.'); return; }
+  const sn = snapOf(id);
+  setStatus(id, 'here'); changed();
+  offerUndo('Tent ' + S.tents[id].l + (get(id).n ? ' ' + get(id).n : '') + ' checked in' + (isLate(id) ? ' (late)' : ''), sn);
+}
+
+/* every sheet: close button, swipe down to close, saved when a save reloads the page */
+function dismiss(sc) { if (sc.id === 'scrim') closeTent(); else sc.classList.remove('on'); }
+document.querySelectorAll('.scrim').forEach(sc => {
+  const sh = sc.querySelector('.sheet'); if (!sh) return;
+  const x = document.createElement('button');
+  x.type = 'button'; x.className = 'shx'; x.setAttribute('aria-label', 'Close'); x.textContent = '×';
+  x.addEventListener('click', () => dismiss(sc));
+  sh.insertBefore(x, sh.firstChild);
+  let y0 = null, dy = 0;
+  sh.addEventListener('touchstart', e => {
+    const z = e.target.closest('.grab, h3, .sh-head');
+    if (!z || sh.scrollTop > 0 || e.touches.length > 1) { y0 = null; return; }
+    y0 = e.touches[0].clientY; dy = 0;
+  }, {passive: true});
+  sh.addEventListener('touchmove', e => {
+    if (y0 == null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy > 0) { e.preventDefault(); sh.style.transition = 'none'; sh.style.transform = 'translateY(' + dy + 'px)'; }
+  }, {passive: false});
+  const end = () => {
+    if (y0 == null) return;
+    const d = dy; y0 = null;
+    sh.style.transition = 'transform .18s'; sh.style.transform = '';
+    if (d > 90) dismiss(sc);
+  };
+  sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end);
+});
+const SHEET2 = {
+  msheet: () => $('menu').click(),
+  rsheet: () => { renderRel(); $('rsheet').classList.add('on'); },
+  tsheet: () => { renderText(); $('tsheet').classList.add('on'); },
+  psheet: () => { renderReport(); $('psheet').classList.add('on'); },
+  dsheet: () => { renderDays(); $('dsheet').classList.add('on'); },
+  lsheet: () => openLog(),
+  gsheet: () => $('m-set').click(),
+  isheet: () => { $('imp-t').value = sget('-imp') || ''; $('isheet').classList.add('on'); previewImport(); }
+};
+const mo = new MutationObserver(ms => ms.forEach(m => {
+  const s = m.target; if (s.id === 'scrim') return;
+  if (s.classList.contains('on')) sset('-sheet2', s.id);
+  else { if (sget('-sheet2') === s.id) sset('-sheet2', null); const sh = s.querySelector('.sheet'); if (sh) sh.classList.remove('noanim'); }
+}));
+document.querySelectorAll('.scrim').forEach(s => mo.observe(s, {attributes: true, attributeFilter: ['class']}));
+function restoreSheet2() {
+  const id = sget('-sheet2');
+  if (!id || !SHEET2[id] || $('scrim').classList.contains('on')) return;
+  const sh = document.querySelector('#' + id + ' .sheet'); if (sh) sh.classList.add('noanim');
+  try { SHEET2[id](); } catch (e) { sset('-sheet2', null); }
+}
+$('imp-t').addEventListener('input', () => sset('-imp', $('imp-t').value || null));
+let shT = 0;
+$('sheet').addEventListener('scroll', () => { clearTimeout(shT); shT = setTimeout(() => { if (editing != null) sset('-shs', String($('sheet').scrollTop)); }, 150); }, {passive: true});
+['listview', 'dueview'].forEach(k => { let t = 0; $(k).addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => sset('-scr-' + k, String($(k).scrollTop)), 150); }, {passive: true}); });
+
+/* search: clear button, Enter opens the tent */
+$('qx').addEventListener('click', () => { $('q').value = ''; $('q').dispatchEvent(new Event('input')); $('q').focus(); });
+$('q').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const one = hitId || (() => { const v = ids().filter(matches); return v.length === 1 ? v[0] : null; })();
+  if (one) { $('q').blur(); open(one); }
+});
+
+/* ======================================================================
+   Firebase layer: live sync for every helper, offline queue, PIN gate,
+   who-checked-in tracking and the view-only board.
+   Data layout (Cloud Firestore):
+     config/secret            {pin}                      nobody can read it
+     config/board             {tents, cfg, cur, days, mig4}   map layout + settings + market-day names
+     helpers/{uid}            {name, pin, color, at, own}     one per phone
+     days/{day}               {roster, pay}               unassigned vendors + payments
+     days/{day}/booths/{tent} one document per tent
+     days/{day}/log/{id}      activity log (add-only)
+     days/{day}/pub/main      {b: {tent: {s, n}}}         status copy for the view-only link
+   ====================================================================== */
+/* global firebaseConfig */
+const F = window.FB || null, CFG = window.FIREBASE_CONFIG || (typeof firebaseConfig !== 'undefined' ? firebaseConfig : null);
+const VIEW = /(^|&)view(=|&|$)/.test(location.search.slice(1));
+const PALETTE = ['#2563eb', '#9333ea', '#db2777', '#0891b2', '#ea580c', '#4f46e5', '#0d9488', '#a16207', '#c026d3', '#7c2d12', '#1e3a8a', '#475569'];
+const NOBODY = '#8b96a0';
+let db = null, fbAuth = null, HELPERS = {}, ready = false, joined = false, uiRestored = false, pushWanted = false, subDay = null, slowT = 0, colorChecked = false, logSeq = 0;
+let helperMode = sget('-hm') === '1', helperPick = sget('-hp') || '';
+const R = {board: null, days: {}, logKeys: new Set()};
+const LSN = {base: [], day: []};
+const NET = {board: true, booths: true, day: true, pub: true, pendB: 0, pendD: 0, pendBoard: 0, inflight: 0, everLive: false};
+
+/* ---- small data helpers ---- */
+const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+function tidyV(v) {
+  if (Array.isArray(v)) return v.map(tidyV);
+  if (v && typeof v === 'object') { const o = {}; Object.keys(v).sort().forEach(k => { if (v[k] !== null && v[k] !== undefined) o[k] = tidyV(v[k]); }); return o; }
+  return v;
+}
+const canon = v => JSON.stringify(v === undefined || v === null ? null : tidyV(v));
+const dedupe = arr => { const seen = new Set(); return arr.filter(x => { const k = canon(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
+function bagDiff(oldArr, newArr) {
+  const cnt = new Map();
+  (oldArr || []).forEach(x => { const k = canon(x); cnt.set(k, (cnt.get(k) || 0) + 1); });
+  const add = [];
+  (newArr || []).forEach(x => { const k = canon(x); if (cnt.get(k)) cnt.set(k, cnt.get(k) - 1); else add.push(tidyV(x)); });
+  const rem = [];
+  (oldArr || []).forEach(x => { const k = canon(x); if (cnt.get(k) > 0) { rem.push(tidyV(x)); cnt.set(k, cnt.get(k) - 1); } });
+  return {add, rem};
+}
+const bagEq = (a, b) => { const d = bagDiff(a, b); return !d.add.length && !d.rem.length; };
+function bagApply(local, oldR, newR) {
+  const d = bagDiff(oldR, newR), out = local.slice();
+  d.rem.forEach(x => { const k = canon(x), i = out.findIndex(y => canon(y) === k); if (i >= 0) out.splice(i, 1); });
+  d.add.forEach(x => { const k = canon(x); if (!out.some(y => canon(y) === k)) out.push(clone(x)); });
+  return out;
+}
+const encId = id => /^[A-Za-z0-9_-]{1,120}$/.test(id) ? id : 'z_' + encodeURIComponent(id).replace(/\./g, '%2E');
+const decId = id => /^z_/.test(id) ? decodeURIComponent(id.slice(2)) : id;
+const logKey = x => x.t + '|' + x.m;
+const pubOf = b => b && (b.s || b.n) ? tidyV({s: b.s, n: b.n}) : null;
+const boardRef = () => F.doc(db, 'config', 'board');
+const pubRef = d => F.doc(db, 'days', d, 'pub', 'main');
+const meRef = () => F.doc(db, 'helpers', ME.uid);
+const errCode = e => String((e && (e.code || e.message)) || e || '');
+const dayReady = d => { const r = R.days[d]; return !!r && (r.hist || (r.gotDoc && r.gotBooths)); };
+function normCfg(c) {
+  const o = Object.assign({arrive: '07:45', release: '08:00', setup: '08:30', checks: ['40 lb weights on each leg', 'Parked in a vendor lot', 'Set up by 8:30', 'Festive decor and dress']}, clone(c) || {});
+  if (!Array.isArray(o.checks)) o.checks = [];
+  return o;
+}
+const stubDay = k => ({name: 'Market', date: '', booths: {}, roster: [], pay: [], log: [], stub: true});
+
+/* ---- who did it ---- */
+const helperName = (uid, fallback) => (HELPERS[uid] && HELPERS[uid].name) || fallback || (uid ? 'Former helper' : '');
+const okColor = c => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
+const helperColor = uid => (uid && HELPERS[uid] && okColor(HELPERS[uid].color) && HELPERS[uid].color) || NOBODY;
+const byOf = b => b && b.s && b.s !== 'open' ? (b.sb || '') : null;
+const whoName = b => b && b.sb ? helperName(b.sb, b.sw) : '';
+
+/* ---- status pill ---- */
+function updatePill() {
+  if (VIEW) { setSync(NET.board || NET.pub ? (navigator.onLine && !NET.everLive ? 'wait' : 'off') : 'ro', NET.board || NET.pub ? null : 'View only'); return; }
+  if (!joined) return;
+  const offline = !navigator.onLine || NET.board || NET.booths || NET.day;
+  const pend = NET.pendB + NET.pendD + NET.pendBoard;
+  if (offline && navigator.onLine && !NET.everLive && Date.now() - BOOT_AT < 8000) setSync('wait', pend ? 'Connecting · ' + pend + ' waiting' : null);
+  else if (offline) setSync('off', pend ? 'Offline · ' + pend + ' waiting' : 'Offline');
+  else if (pend || NET.inflight) setSync('saving');
+  else setSync('live');
+}
+function liveCheck() { if (!NET.board && (VIEW ? !NET.pub : !NET.booths)) NET.everLive = true; updatePill(); }
+const BOOT_AT = Date.now();
+setInterval(updatePill, 3000);
+window.addEventListener('online', updatePill);
+window.addEventListener('offline', updatePill);
+$('sync').addEventListener('click', () => {
+  const k = $('sync').className.replace('pill', '').trim();
+  toast({live: 'Live: every change shows on all phones right away.', saving: 'Saving your last change…', off: 'No signal. Keep working: changes are kept on this phone and sent the moment signal is back.', wait: 'Connecting to the board…', ro: 'View only: this link can look but not change anything.'}[k] || 'Board status');
+});
+
+/* ---- writing: compare what is on screen with what the cloud has, send only the difference ---- */
+function normalizeLocal() {
+  Object.keys(S.booths).forEach(id => {
+    const b = S.booths[id];
+    if (!b || typeof b !== 'object') { delete S.booths[id]; return; }
+    Object.keys(b).forEach(k => { if (b[k] === '' || b[k] == null) delete b[k]; });
+    if (b.s === 'open') delete b.s;
+    if (!Object.keys(b).length) delete S.booths[id];
+  });
+  S.roster = dedupe(S.roster.map(tidyV));
+  S.pay = dedupe(S.pay.map(tidyV));
+}
+function boardTarget() {
+  const days = {};
+  days[S.cur] = {name: S.ev.name || 'Market', date: S.ev.date || ''};
+  Object.keys(S.events).forEach(k => { if (k !== S.cur) days[k] = {name: S.events[k].name || 'Market', date: S.events[k].date || ''}; });
+  return tidyV({tents: S.tents, cfg: S.cfg, cur: S.cur, days, mig4: S.mig4 || 0});
+}
+function boothPatch(a, b) {
+  const patch = {};
+  new Set(Object.keys(a || {}).concat(Object.keys(b || {}))).forEach(k => {
+    if (canon((a || {})[k]) !== canon((b || {})[k])) patch[k] = b && b[k] != null ? tidyV(b[k]) : F.deleteField();
+  });
+  return Object.keys(patch).length ? patch : null;
+}
+function push() {
+  if (VIEW || !joined || !R.board || !db) return;
+  normalizeLocal();
+  const T = boardTarget(), B = R.board, d = S.cur, curChanged = T.cur !== B.cur;
+  if (!curChanged && !dayReady(d)) { pushWanted = true; return; }
+  if (curChanged && !R.days[d] && B.days && B.days[d]) { console.warn('Market day ' + d + ' was opened before it loaded; nothing was sent.'); return; }
+  const ops = [];
+  const fresh = !R.days[d];
+  const rd = R.days[d] || (R.days[d] = {booths: {}, roster: [], pay: [], gotDoc: true, gotBooths: true});
+  /* tents of this market day */
+  const pubPatch = {}, pubPaths = [];
+  new Set(Object.keys(rd.booths).concat(Object.keys(S.booths))).forEach(id => {
+    const a = rd.booths[id], b = S.booths[id];
+    if (canon(a) === canon(b)) return;
+    const ref = F.doc(db, 'days', d, 'booths', encId(id));
+    if (!b) ops.push({ref, del: true});
+    else { const patch = boothPatch(a, b); if (patch) ops.push({ref, data: patch, opts: {mergeFields: Object.keys(patch)}}); }
+    const pa = pubOf(a), pb = pubOf(b);
+    if (canon(pa) !== canon(pb)) { pubPatch[id] = pb || F.deleteField(); pubPaths.push(new F.FieldPath('b', id)); }
+    if (b) rd.booths[id] = tidyV(b); else delete rd.booths[id];
+  });
+  if (fresh) {
+    const all = {}; Object.keys(S.booths).forEach(id => { const p = pubOf(S.booths[id]); if (p) all[id] = p; });
+    ops.push({ref: pubRef(d), data: {b: all}});
+  } else if (pubPaths.length) ops.push({ref: pubRef(d), data: {b: pubPatch}, opts: {mergeFields: pubPaths}});
+  /* unassigned list and payments: add/remove items, so two phones never overwrite each other */
+  const dayRef = F.doc(db, 'days', d);
+  if (fresh) ops.push({ref: dayRef, data: {roster: S.roster.map(tidyV), pay: S.pay.map(tidyV)}});
+  else {
+    const dr = bagDiff(rd.roster, S.roster), dp = bagDiff(rd.pay, S.pay), rm = {}, ad = {};
+    if (dr.rem.length) rm.roster = F.arrayRemove(...dr.rem);
+    if (dp.rem.length) rm.pay = F.arrayRemove(...dp.rem);
+    if (dr.add.length) ad.roster = F.arrayUnion(...dr.add);
+    if (dp.add.length) ad.pay = F.arrayUnion(...dp.add);
+    if (Object.keys(rm).length) ops.push({ref: dayRef, data: rm, opts: {merge: true}});
+    if (Object.keys(ad).length) ops.push({ref: dayRef, data: ad, opts: {merge: true}});
+  }
+  rd.roster = clone(S.roster); rd.pay = clone(S.pay);
+  /* activity log: add new lines only */
+  S.log.forEach(x => {
+    const k = logKey(x); if (R.logKeys.has(k)) return;
+    R.logKeys.add(k);
+    ops.push({ref: F.doc(db, 'days', d, 'log', 'l' + Number(x.t).toString(36) + '-' + ME.uid.slice(0, 8) + '-' + (++logSeq)), data: tidyV({t: x.t, w: x.w || ME.name || 'Helper', m: String(x.m || '').slice(0, 300), u: ME.uid})});
+  });
+  /* board: layout, settings, market days */
+  const bm = {}, bp = [];
+  const addB = (path, val) => { let o = bm; for (let i = 0; i < path.length - 1; i++) o = o[path[i]] = o[path[i]] || {}; o[path[path.length - 1]] = val; bp.push(new F.FieldPath(...path)); };
+  const bt = B.tents || {};
+  new Set(Object.keys(bt).concat(Object.keys(T.tents))).forEach(id => { if (canon(bt[id]) !== canon(T.tents[id])) addB(['tents', id], T.tents[id] || F.deleteField()); });
+  if (canon(B.cfg) !== canon(T.cfg)) addB(['cfg'], T.cfg);
+  if ((B.mig4 || 0) !== T.mig4) addB(['mig4'], T.mig4);
+  const bd = B.days || {};
+  new Set(Object.keys(bd).concat(Object.keys(T.days))).forEach(k => { if (canon(bd[k]) !== canon(T.days[k])) addB(['days', k], T.days[k] || F.deleteField()); });
+  Object.keys(bd).forEach(k => {
+    if (T.days[k] || !R.days[k]) return;
+    Object.keys(R.days[k].booths).forEach(id => ops.push({ref: F.doc(db, 'days', k, 'booths', encId(id)), del: true}));
+    ops.push({ref: F.doc(db, 'days', k), del: true}); ops.push({ref: pubRef(k), del: true});
+    delete R.days[k];
+  });
+  if (curChanged) addB(['cur'], T.cur);
+  if (bp.length) ops.push({ref: boardRef(), data: bm, opts: {mergeFields: bp}});
+  R.board = T;
+  if (ops.length) commitOps(ops);
+  if (curChanged) subscribeDay(d);
+}
+function commitOps(ops) {
+  for (let i = 0; i < ops.length; i += 400) {
+    const bt = F.writeBatch(db);
+    try { ops.slice(i, i + 400).forEach(o => { if (o.del) bt.delete(o.ref); else if (o.opts) bt.set(o.ref, o.data, o.opts); else bt.set(o.ref, o.data); }); }
+    catch (e) {
+      console.error(e);
+      toast('That change could not be saved (' + errCode(e).slice(0, 80) + '). Reloading the board from Firebase…', null, null, 7000);
+      setTimeout(() => { if (joined) startBoard(); }, 400);
+      return;
+    }
+    NET.inflight++;
+    bt.commit().then(() => { NET.inflight--; updatePill(); }, e => { NET.inflight--; writeFailed(e); });
+  }
+  updatePill();
+}
+function writeFailed(e) {
+  const c = errCode(e);
+  if (/permission-denied/.test(c)) lockOut('This phone can no longer save changes. The board PIN was probably changed. Enter the current PIN to keep going.');
+  else if (/resource-exhausted/.test(c)) toast("Firebase's free daily limit is used up. Changes stay on this phone and send after midnight Pacific time.", null, null, 9000);
+  else toast('A change could not be saved (' + c + '). It stays on this phone.', null, null, 6000);
+  updatePill();
+}
+
+/* ---- reading: apply other phones' changes field by field ---- */
+/* a screen refresh from another phone waits while a finger is down, so it never swallows a tap */
+let fingerDown = false, lateRender = null, lateT = 0;
+function remoteRender(rebuild) {
+  if (fingerDown) { lateRender = lateRender === true || rebuild ? true : 'r'; clearTimeout(lateT); lateT = setTimeout(flushRender, 2500); return; }
+  render(rebuild);
+}
+function flushRender() { clearTimeout(lateT); if (lateRender == null) return; const r = lateRender === true; lateRender = null; render(r); }
+document.addEventListener('pointerdown', () => { fingerDown = true; }, true);
+['pointerup', 'pointercancel'].forEach(k => document.addEventListener(k, () => { fingerDown = false; if (lateRender != null) setTimeout(flushRender, 60); }, true));
+function applyFields(map, id, ov, nv) {
+  const cur = Object.assign({}, map[id] || {});
+  new Set(Object.keys(ov || {}).concat(Object.keys(nv || {}))).forEach(k => {
+    if (canon((ov || {})[k]) !== canon((nv || {})[k])) { if (nv && nv[k] !== undefined && nv[k] !== null) cur[k] = clone(nv[k]); else delete cur[k]; }
+  });
+  if (Object.keys(cur).length) map[id] = cur; else delete map[id];
+}
+function onBoard(snap) {
+  NET.board = snap.metadata.fromCache; NET.pendBoard = snap.metadata.hasPendingWrites ? 1 : 0;
+  liveCheck();
+  if (!snap.exists()) {
+    if (!snap.metadata.fromCache) {
+      if (VIEW) gate('error', {title: 'Nothing to show yet', text: 'This board has not been set up. Ask the market manager for the right link.'});
+      else if (!R.board) noBoard();
+    }
+    return;
+  }
+  const nb = tidyV(snap.data());
+  nb.tents = nb.tents || {}; nb.days = nb.days || {}; nb.cfg = nb.cfg || {};
+  if (!nb.cur || !nb.days[nb.cur]) nb.cur = nb.cur || Object.keys(nb.days)[0] || 'e1';
+  const first = !R.board, ob = R.board || {tents: {}, days: {}};
+  let rebuild = first, note = '';
+  if (first) S.tents = clone(nb.tents);
+  else new Set(Object.keys(ob.tents || {}).concat(Object.keys(nb.tents))).forEach(id => {
+    if (canon((ob.tents || {})[id]) === canon(nb.tents[id])) return;
+    if (nb.tents[id]) S.tents[id] = clone(nb.tents[id]); else delete S.tents[id];
+    rebuild = true;
+  });
+  if (first || canon(ob.cfg) !== canon(nb.cfg)) S.cfg = normCfg(nb.cfg);
+  S.mig4 = nb.mig4 || 0;
+  if (first) S.cur = nb.cur;
+  else if (nb.cur !== ob.cur && nb.cur !== S.cur) {
+    if (nb.days[S.cur]) S.events[S.cur] = snapshot();
+    const r = R.days[nb.cur];
+    S.cur = nb.cur; S.booths = clone(r ? r.booths : {}) || {}; S.roster = clone(r ? r.roster : []) || []; S.pay = clone(r ? r.pay : []) || []; S.log = [];
+    filter = null; payOpen = null; relHide = false; sel = new Set();
+    if (editing != null) close();
+    ['asheet', 'ksheet', 'dsheet', 'psheet', 'lsheet', 'rsheet'].forEach(k => $(k).classList.remove('on'));
+    note = 'Another phone switched to ' + ((nb.days[nb.cur] || {}).name || 'another market day') + '.';
+    rebuild = true;
+  }
+  S.ev = Object.assign({name: 'Market', date: ''}, nb.days[S.cur] || {});
+  Object.keys(S.events).forEach(k => { if (!nb.days[k] || k === S.cur) delete S.events[k]; });
+  Object.keys(nb.days).forEach(k => { if (k === S.cur) return; const e = S.events[k] || (S.events[k] = R.days[k] ? {booths: clone(R.days[k].booths), roster: clone(R.days[k].roster), pay: clone(R.days[k].pay), log: []} : stubDay(k)); e.name = nb.days[k].name || 'Market'; e.date = nb.days[k].date || ''; });
+  Object.keys(R.days).forEach(k => { if (!nb.days[k] && k !== S.cur) delete R.days[k]; });
+  R.board = {tents: nb.tents, cfg: nb.cfg, cur: nb.cur, days: nb.days, mig4: nb.mig4 || 0};
+  if (subDay !== S.cur) subscribeDay(S.cur);
+  if (ready) { remoteRender(rebuild); if ($('dsheet').classList.contains('on')) renderDays(); }
+  if (note) toast(note, null, null, 5000);
+  dayMaybeReady(S.cur);
+}
+function onBooths(d, snap) {
+  if (d !== subDay) return;
+  const rd = R.days[d]; if (!rd) return;
+  let n = 0, ed = false;
+  snap.docChanges().forEach(ch => {
+    const id = decId(ch.doc.id), nv = ch.type === 'removed' ? undefined : tidyV(ch.doc.data()), ov = rd.booths[id];
+    if (canon(ov) === canon(nv)) return;
+    if (S.cur === d) { applyFields(S.booths, id, ov, nv); n++; if (id === editing) ed = true; }
+    if (nv) rd.booths[id] = nv; else delete rd.booths[id];
+  });
+  rd.gotBooths = true;
+  NET.booths = snap.metadata.fromCache;
+  NET.pendB = snap.docs.filter(x => x.metadata.hasPendingWrites).length;
+  liveCheck();
+  if (n && ready) { remoteRender(); if (ed && editing != null) refreshSheetLive(editing); }
+  dayMaybeReady(d);
+}
+function onDayDoc(d, snap) {
+  if (d !== subDay) return;
+  const rd = R.days[d]; if (!rd) return;
+  const data = snap.exists() ? snap.data() : {};
+  const nr = tidyV(data.roster || []), np = tidyV(data.pay || []);
+  let ch = false;
+  if (S.cur === d) {
+    const openKey = $('asheet').classList.contains('on') && S.roster[rosIdx] ? canon(S.roster[rosIdx]) : null;
+    if (!bagEq(nr, rd.roster)) { S.roster = bagEq(S.roster, rd.roster) ? clone(nr) : bagApply(S.roster, rd.roster, nr); ch = true; }
+    if (!bagEq(np, rd.pay)) { S.pay = bagEq(S.pay, rd.pay) ? clone(np) : bagApply(S.pay, rd.pay, np); ch = true; }
+    if (ch && openKey) {
+      rosIdx = S.roster.findIndex(x => canon(x) === openKey);
+      if (rosIdx < 0) { $('asheet').classList.remove('on'); toast('That vendor was just placed by another phone.'); }
+    }
+  }
+  rd.roster = nr; rd.pay = np; rd.gotDoc = true;
+  NET.day = snap.metadata.fromCache; NET.pendD = snap.metadata.hasPendingWrites ? 1 : 0;
+  liveCheck();
+  if (ch && ready) {
+    remoteRender();
+    if ($('ksheet').classList.contains('on')) renderPicker();
+    if (editing != null) { renderSheetPays(editing); fillNames(); }
+  }
+  dayMaybeReady(d);
+}
+function onPub(d, snap) {
+  if (d !== subDay) return;
+  NET.pub = snap.metadata.fromCache; liveCheck();
+  const b = snap.exists() ? (snap.data().b || {}) : {};
+  S.booths = {}; Object.keys(b).forEach(id => { const x = tidyV(b[id]); if (x && (x.s || x.n)) S.booths[id] = x; });
+  R.days[d] = {booths: clone(S.booths), roster: [], pay: [], gotDoc: true, gotBooths: true};
+  if (ready) remoteRender(); else dayMaybeReady(d);
+}
+function onHelpers(snap) {
+  const H = {};
+  snap.docs.forEach(x => { const h = x.data() || {}; H[x.id] = {name: String(h.name || 'Helper').slice(0, 40), color: okColor(h.color) ? h.color : '', at: +h.at || 0}; });
+  HELPERS = H;
+  const me = H[ME.uid];
+  if (me && (me.name !== ME.name || (me.color && me.color !== ME.color))) { ME.name = me.name; ME.color = me.color || ME.color; saveJoin(); }
+  if (!snap.metadata.fromCache && !colorChecked && me) { colorChecked = true; ensureColor(); }
+  if (ready) { if (helperMode) remoteRender(); renderLegend(); if ($('gsheet').classList.contains('on')) renderHelpersList(); }
+}
+function listenFailed(what, e) {
+  const c = errCode(e);
+  if (/permission-denied/.test(c)) {
+    if (VIEW || what === 'board') gate('error', {title: 'The board is locked', text: 'Firebase refused to show this board. If you set it up, publish the security rules from the setup guide (step 5), then reload.'});
+    else lockOut('This phone needs the board PIN again (it may have been changed).');
+  } else toast('Live updates stopped (' + c + '). Reload the page to reconnect.', null, null, 8000);
+}
+function subscribeBase() {
+  LSN.base.forEach(u => u()); LSN.base = [];
+  LSN.base.push(F.onSnapshot(boardRef(), {includeMetadataChanges: true}, onBoard, e => listenFailed('board', e)));
+  if (!VIEW) LSN.base.push(F.onSnapshot(F.collection(db, 'helpers'), {includeMetadataChanges: true}, onHelpers, e => listenFailed('helpers', e)));
+}
+function subscribeDay(d) {
+  if (subDay === d) return;
+  LSN.day.forEach(u => u()); LSN.day = []; subDay = d;
+  if (VIEW) { LSN.day.push(F.onSnapshot(pubRef(d), {includeMetadataChanges: true}, s => onPub(d, s), e => listenFailed('pub', e))); return; }
+  if (!R.days[d]) R.days[d] = {booths: {}, roster: [], pay: [], gotDoc: false, gotBooths: false};
+  LSN.day.push(F.onSnapshot(F.doc(db, 'days', d), {includeMetadataChanges: true}, s => onDayDoc(d, s), e => listenFailed('day', e)));
+  LSN.day.push(F.onSnapshot(F.collection(db, 'days', d, 'booths'), {includeMetadataChanges: true}, s => onBooths(d, s), e => listenFailed('booths', e)));
+}
+function stopListening() { LSN.base.concat(LSN.day).forEach(u => { try { u(); } catch (e) {} }); LSN.base = []; LSN.day = []; subDay = null; }
+function dayMaybeReady(d) {
+  if (d !== S.cur || !R.board) return;
+  if (VIEW ? !R.days[d] : !dayReady(d)) return;
+  if (!ready) {
+    ready = true; clearTimeout(slowT); ungate();
+    render(true); renderLegend();
+    if (!uiRestored) { uiRestored = true; restoreUI(); }
+    if (!VIEW) setTimeout(() => loadHist().catch(() => {}), 2500);
+  }
+  if (pushWanted) { pushWanted = false; push(); }
+}
+
+/* ---- past market days: loaded on demand, then kept in this phone's cache ---- */
+let histP = null;
+function loadHist() {
+  if (VIEW || !joined) return Promise.resolve();
+  const ks = Object.keys(S.events).filter(k => k !== S.cur && !dayReady(k));
+  if (!ks.length) return Promise.resolve();
+  if (histP) return histP;
+  histP = Promise.all(ks.map(loadDay)).then(() => { histP = null; if (ready) { render(); if ($('dsheet').classList.contains('on')) renderDays(); if ($('psheet').classList.contains('on')) renderReport(); } }, e => { histP = null; throw e; });
+  return histP;
+}
+async function loadDay(k) {
+  const col = F.collection(db, 'days', k, 'booths'), dref = F.doc(db, 'days', k), seen = store('-hist-' + k) === '1';
+  let bs = null, dd = null;
+  if (seen) { try { bs = await F.getDocsFromCache(col); } catch (e) { bs = null; } }
+  if (!bs || bs.empty) bs = await F.getDocs(col);
+  try { dd = await F.getDoc(dref); } catch (e) { dd = null; }
+  const booths = {}; bs.docs.forEach(x => { booths[decId(x.id)] = tidyV(x.data()); });
+  const data = dd && dd.exists() ? dd.data() : {};
+  if (k === S.cur || !S.events[k]) return;
+  if (dayReady(k)) return;
+  R.days[k] = {booths, roster: tidyV(data.roster || []), pay: tidyV(data.pay || []), hist: true};
+  const e = S.events[k];
+  S.events[k] = {name: e.name, date: e.date, booths: clone(booths), roster: clone(R.days[k].roster), pay: clone(R.days[k].pay), log: []};
+  if (!bs.metadata.fromCache) store('-hist-' + k, '1');
+}
+async function loadLog() {
+  if (VIEW || !joined) return;
+  const d = S.cur, q = F.query(F.collection(db, 'days', d, 'log'), F.orderBy('t', 'desc'), F.limit(400));
+  const merge = snap => {
+    if (d !== S.cur) return;
+    const have = new Set(S.log.map(logKey));
+    snap.docs.forEach(x => { const v = x.data() || {}; if (typeof v.t !== 'number') return; const k = logKey(v); R.logKeys.add(k); if (!have.has(k)) { have.add(k); S.log.push({t: v.t, w: v.w || '', m: v.m || '', u: v.u || ''}); } });
+    S.log.sort((a, b) => a.t - b.t);
+  };
+  try { merge(await F.getDocsFromCache(q)); } catch (e) {}
+  if ($('lsheet').classList.contains('on')) openLog(true);
+  try { merge(await F.getDocs(q)); } catch (e) {}
+  if ($('lsheet').classList.contains('on')) openLog(true);
+}
+
+/* ---- helpers: names and colours ---- */
+function saveJoin() { store('-join', JSON.stringify({uid: ME.uid, name: ME.name, color: ME.color})); store('-who', ME.name || null); }
+function ensureColor() {
+  const mine = HELPERS[ME.uid] || {at: 0};
+  const others = Object.keys(HELPERS).filter(u => u !== ME.uid).map(u => Object.assign({uid: u}, HELPERS[u]));
+  const twin = others.find(h => h.color && h.name.trim().toLowerCase() === ME.name.trim().toLowerCase());
+  let want = ME.color;
+  if (twin) want = twin.color;
+  else {
+    const clash = others.some(h => h.color === want && ((h.at || 0) < (mine.at || 0) || ((h.at || 0) === (mine.at || 0) && h.uid < ME.uid)));
+    if (!want || clash) want = PALETTE.find(c => !others.some(h => h.color === c)) || want || PALETTE[0];
+  }
+  if (want && want !== ME.color) { ME.color = want; saveJoin(); F.setDoc(meRef(), {color: want}, {mergeFields: ['color']}).catch(writeFailed); }
+}
+function renameMe(name) {
+  name = String(name || '').trim().slice(0, 30);
+  if (!name || name === ME.name || VIEW || !joined) return;
+  ME.name = name; saveJoin();
+  F.setDoc(meRef(), {name}, {mergeFields: ['name']}).catch(writeFailed);
+}
+function renderHelpersList() {
+  const el = $('g-helpers'); if (!el) return;
+  const hs = Object.keys(HELPERS).map(u => Object.assign({uid: u}, HELPERS[u])).sort((a, b) => (a.at || 0) - (b.at || 0));
+  el.innerHTML = hs.length ? hs.map(h => '<span class="hchip"><i style="background:' + esc(okColor(h.color) ? h.color : NOBODY) + '"></i>' + esc(h.name) + (h.uid === ME.uid ? ' (this phone)' : '') + '</span>').join('') : '<span class="meta">Loading…</span>';
+}
+
+/* ---- colour by helper: legend + filter ---- */
+function renderLegend() {
+  const el = $('hleg'); if (!el) return;
+  el.hidden = !helperMode || VIEW;
+  $('v-who').setAttribute('aria-pressed', String(helperMode));
+  if (!helperMode || VIEW) return;
+  const cnt = {}; let unk = 0;
+  ids().forEach(id => { const u = byOf(get(id)); if (u === null) return; if (u && HELPERS[u]) cnt[u] = (cnt[u] || 0) + 1; else unk++; });
+  const us = Object.keys(HELPERS).filter(u => cnt[u] || u === ME.uid).sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0) || helperName(a).localeCompare(helperName(b)));
+  const chip = (key, color, name, n) => '<button class="hl" data-hp="' + esc(key) + '" aria-pressed="' + (helperPick === key) + '"><i style="background:' + esc(color) + '"></i>' + esc(name) + ' <b>' + n + '</b></button>';
+  el.innerHTML = '<span class="hlt">Checked in by</span>' + us.map(u => chip(u, helperColor(u), helperName(u) + (u === ME.uid ? ' (you)' : ''), cnt[u] || 0)).join('') + (unk ? chip('?', NOBODY, 'Unknown', unk) : '') + '<button class="hlx" id="hlx" aria-label="Stop coloring by helper">×</button>';
+}
+function setHelperMode(on) {
+  helperMode = !!on; if (!helperMode) helperPick = '';
+  sset('-hm', helperMode ? '1' : null); sset('-hp', helperPick || null);
+  render(); renderLegend();
+  if (helperMode) toast('Tents are colored by the helper who set their status.');
+}
+$('v-who').addEventListener('click', () => setHelperMode(!helperMode));
+$('hleg').addEventListener('click', e => {
+  if (e.target.closest('#hlx')) { setHelperMode(false); return; }
+  const c = e.target.closest('[data-hp]'); if (!c) return;
+  helperPick = helperPick === c.dataset.hp ? '' : c.dataset.hp; sset('-hp', helperPick || null);
+  render(); renderLegend();
+});
+const helperMatch = id => {
+  if (!helperMode || !helperPick) return true;
+  const u = byOf(get(id));
+  return helperPick === '?' ? u !== null && !(u && HELPERS[u]) : u === helperPick;
+};
+
+/* ---- keep an open tent sheet current when another phone changes that tent ---- */
+let sheetOrig = null;
+function rememberSheet() { sheetOrig = {n: $('sh-n').value, p: $('sh-p').value, x: $('sh-x').value, a: $('sh-amt').value, dn: $('sh-dn').value, u: $('sh-u').getAttribute('aria-pressed')}; }
+function refreshSheetLive(id) {
+  if (editMode || !sheetOrig) return;
+  const b = get(id), s = st(id);
+  [['sh-n', 'n', b.n], ['sh-p', 'p', b.p], ['sh-x', 'x', b.t], ['sh-amt', 'a', b.a], ['sh-dn', 'dn', b.dn]].forEach(([el, k, v]) => {
+    if ($(el).value === sheetOrig[k] && $(el).value !== (v || '')) { $(el).value = v || ''; sheetOrig[k] = v || ''; }
+  });
+  if ($('sh-u').getAttribute('aria-pressed') === sheetOrig.u && String(!!b.u) !== sheetOrig.u) { setPayUI(!!b.u); sheetOrig.u = String(!!b.u); }
+  updCalls();
+  fillSheetExtras(id);
+  $('sh-late').hidden = !isLate(id);
+  $('sh-clear').hidden = s === 'open';
+  document.querySelectorAll('#sh-s button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.s === s)));
+  renderSheetPays(id);
+}
+
+/* ---- gate: config check, first setup, join with PIN, errors ---- */
+const gateEl = $('gate');
+function gate(kind, o) {
+  o = o || {};
+  gateEl.hidden = false; gateEl.dataset.kind = kind;
+  const box = (title, body) => '<div class="gbox" role="dialog" aria-modal="true" aria-labelledby="gt"><div class="glogo" aria-hidden="true"></div><h2 id="gt">' + title + '</h2>' + body + '</div>';
+  if (kind === 'busy') gateEl.innerHTML = box(esc(o.title || 'Vendor Check-In'), '<p class="gmsg"><span class="spin" aria-hidden="true"></span>' + esc(o.text || 'Connecting…') + '</p>' + (o.retry ? '<div class="gacts"><button class="btn" data-g="reload">Reload</button></div>' : ''));
+  else if (kind === 'error') gateEl.innerHTML = box(esc(o.title || 'Something went wrong'), '<p>' + esc(o.text || '') + '</p>' + (o.detail ? '<p class="gsmall">' + esc(o.detail) + '</p>' : '') + '<div class="gacts"><button class="btn pri" data-g="reload">Try again</button></div>');
+  else if (kind === 'config') gateEl.innerHTML = box('Connect this app to Firebase',
+    '<p>This copy of the board is not linked to a Firebase project yet.</p><ol><li>In the Firebase console open <b>Project settings</b> and scroll to <b>Your apps</b>.</li><li>Copy the <b>firebaseConfig</b> values.</li><li>Paste them into the file <b>firebase-config.js</b> next to this page, save, and reload.</li></ol>' +
+    (window.__cfgErr ? '<p class="gerr">firebase-config.js has a typo: ' + esc(window.__cfgErr) + '</p>' : '') + '<p class="gsmall">The setup guide walks through every step.</p><div class="gacts"><button class="btn pri" data-g="reload">Reload</button></div>');
+  else if (kind === 'join') {
+    gateEl.innerHTML = box('Join ' + esc(o.market || 'the board'),
+      '<p>Type your name and the board PIN the market manager gave you. You only do this once on this phone.</p>' +
+      (o.msg ? '<p class="gerr">' + esc(o.msg) + '</p>' : '') +
+      '<form id="gjoin" autocomplete="off"><label class="fld">Your name<input id="gj-name" maxlength="30" required autocomplete="name" value="' + esc(ME.name || store('-who') || '') + '" placeholder="First name"></label>' +
+      '<label class="fld">Board PIN<input id="gj-pin" maxlength="64" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="From the market manager"></label>' +
+      '<p class="gerr" id="gj-err" hidden></p><div class="gacts"><button class="btn pri wide" id="gj-go" type="submit">Join</button></div></form>' +
+      '<p class="gsmall"><a href="?view=1">Just looking? Open the view-only board</a></p>');
+    setTimeout(() => { const n = $('gj-name'); (n && n.value ? $('gj-pin') : n).focus(); }, 60);
+  } else if (kind === 'setup') {
+    const sug = suggestPin();
+    gateEl.innerHTML = box('Set up your board',
+      '<p>You are the first one here, so this phone becomes the owner. Pick your name and a board PIN. Helpers type this PIN once on their phone.</p>' +
+      '<form id="gsetup" autocomplete="off"><label class="fld">Your name<input id="gs-name" maxlength="30" required value="' + esc(store('-who') || '') + '" placeholder="First name"></label>' +
+      '<label class="fld">Board PIN (at least 6 characters)<input id="gs-pin" maxlength="64" minlength="6" required autocapitalize="none" spellcheck="false" value="' + esc(sug) + '"></label>' +
+      '<p class="gsmall">Word PINs like <b>' + esc(sug) + '</b> are easy to say out loud and hard to guess. Write it down.</p>' +
+      '<div class="gimp"><p><b>Bring in your vendors</b> (optional)</p><p class="gsmall" id="gs-file-s">No file picked: the board starts with the Christmas Fest map and no vendors.</p><label class="btn gfile">Choose board-data.json<input type="file" id="gs-file" accept=".json,application/json"></label></div>' +
+      '<p class="gerr" id="gs-err" hidden></p><div class="gacts"><button class="btn pri wide" id="gs-go" type="submit">Create the board</button></div></form>');
+  }
+}
+function ungate() { gateEl.hidden = true; gateEl.innerHTML = ''; }
+function suggestPin() {
+  const w = ['mango', 'tiki', 'river', 'pelican', 'citrus', 'harbor', 'sunny', 'cocoa', 'palm', 'dolphin', 'lemon', 'island', 'coral', 'breeze', 'sugar', 'maple', 'cedar', 'kettle', 'cookie', 'snowy'];
+  const r = n => { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; } catch (e) { return Math.floor(Math.random() * n); } };
+  let a = w[r(w.length)], b = w[r(w.length)]; while (b === a) b = w[r(w.length)];
+  return a + '-' + b + '-' + (10 + r(90));
+}
+gateEl.addEventListener('click', e => { const g = e.target.closest('[data-g]'); if (g && g.dataset.g === 'reload') location.reload(); });
+gateEl.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'gjoin') doJoin(); else if (e.target.id === 'gsetup') doSetup(); });
+gateEl.addEventListener('change', e => { if (e.target.id === 'gs-file') readSeed(e.target.files && e.target.files[0]); });
+function gerr(id, msg) { const el = $(id); if (!el) return; el.hidden = !msg; el.textContent = msg || ''; }
+const withTimeout = (p, ms, label) => Promise.race([p, new Promise((_, j) => setTimeout(() => j({code: 'timeout', message: label || 'timeout'}), ms))]);
+
+function lockOut(msg) {
+  joined = false; store('-join', null); stopListening(); ready = false; R.board = null; R.days = {}; R.logKeys = new Set();
+  if (editing != null) close();
+  gate('join', {msg, market: S.ev && S.ev.name});
+}
+async function doJoin() {
+  const name = $('gj-name').value.trim().slice(0, 30), pin = $('gj-pin').value.trim();
+  if (!name) { gerr('gj-err', 'Type your name.'); return; }
+  if (!pin) { gerr('gj-err', 'Type the board PIN.'); return; }
+  gerr('gj-err', ''); $('gj-go').disabled = true; $('gj-go').textContent = navigator.onLine ? 'Checking…' : 'Waiting for signal…';
+  const color = PALETTE[parseInt(ME.uid.replace(/[^0-9a-f]/gi, '').slice(-6) || '0', 16) % PALETTE.length] || PALETTE[0];
+  try {
+    await withTimeout(F.setDoc(meRef(), {name, pin, color, at: Date.now()}), 25000, 'no answer');
+    ME.name = name; ME.color = color; saveJoin(); colorChecked = false;
+    startBoard();
+  } catch (e) {
+    const c = errCode(e);
+    $('gj-go').disabled = false; $('gj-go').textContent = 'Join';
+    gerr('gj-err', /permission-denied/.test(c) ? 'That PIN is not right. Check it with the market manager.' : /timeout|unavailable|network/.test(c) ? 'No answer from Firebase. You need signal the first time you join. Try again.' : 'Could not join (' + c + ').');
+  }
+}
+
+/* first-time setup */
+let SEED = null;
+function readSeed(file) {
+  SEED = null;
+  if (!file) { $('gs-file-s').textContent = 'No file picked: the board starts with the Christmas Fest map and no vendors.'; return; }
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const j = JSON.parse(String(fr.result || ''));
+      const st0 = j && j.state ? j.state : j;
+      if (!st0 || typeof st0 !== 'object' || !st0.booths || typeof st0.booths !== 'object') throw new Error('not a board file');
+      SEED = st0;
+      const bs = Object.values(st0.booths), named = bs.filter(b => b && b.n).length;
+      $('gs-file-s').textContent = 'Ready to bring in: ' + ((st0.ev && st0.ev.name) || 'Market') + ' · ' + named + ' vendors in tents · ' + (Array.isArray(st0.roster) ? st0.roster.length : 0) + ' unassigned · ' + Object.keys(st0.events || {}).length + ' past market days.';
+    } catch (e) { $('gs-file-s').textContent = 'That file is not a board export (board-data.json). Pick the right file or leave it empty.'; }
+  };
+  fr.onerror = () => { $('gs-file-s').textContent = 'Could not read that file.'; };
+  fr.readAsText(file);
+}
+function seedState(X) {
+  const o = {booths: {}, tents: {}, roster: [], pay: [], log: [], events: {}, ev: {name: 'Christmas Fest', date: ''}, cur: 'e1', cfg: normCfg(null), mig4: 1};
+  if (X && typeof X === 'object') {
+    if (X.booths && typeof X.booths === 'object') o.booths = clone(X.booths);
+    if (X.tents && typeof X.tents === 'object' && Object.keys(X.tents).length) o.tents = clone(X.tents);
+    ['roster', 'pay', 'log'].forEach(k => { if (Array.isArray(X[k])) o[k] = clone(X[k]); });
+    if (X.events && typeof X.events === 'object') o.events = clone(X.events);
+    if (X.ev && typeof X.ev === 'object') o.ev = {name: String(X.ev.name || 'Market'), date: String(X.ev.date || '')};
+    if (X.cur) o.cur = String(X.cur);
+    o.cfg = normCfg(X.cfg);
+  }
+  if (!Object.keys(o.tents).length) Object.keys(FULLDEF).forEach(id => { o.tents[id] = {sec: defSec(id), l: id}; });
+  if (X && !X.mig4 && Object.keys(o.booths).length) {
+    const keepB = S.booths, keepT = S.tents;
+    S.booths = o.booths; S.tents = o.tents; S.mig4 = 0; migrateOnce(); o.booths = S.booths;
+    S.booths = keepB; S.tents = keepT;
+  }
+  Object.values(o.tents).forEach(t => { delete t.x; delete t.y; if (!AREAS.some(a => a.id === t.sec)) t.sec = 'coast'; });
+  delete o.events[o.cur];
+  return o;
+}
+function seedOps(X) {
+  const ops = [], days = {};
+  const addDay = (d, booths, roster, pay) => {
+    const pub = {};
+    Object.keys(booths || {}).forEach(id => {
+      const b = tidyV(booths[id]); if (!b || typeof b !== 'object') return;
+      Object.keys(b).forEach(k => { if (b[k] === '') delete b[k]; });
+      if (b.s === 'open') delete b.s;
+      if (!Object.keys(b).length) return;
+      ops.push({ref: F.doc(db, 'days', d, 'booths', encId(id)), data: b});
+      const p = pubOf(b); if (p) pub[id] = p;
+    });
+    ops.push({ref: F.doc(db, 'days', d), data: {roster: dedupe((roster || []).map(tidyV)), pay: dedupe((pay || []).map(tidyV))}});
+    ops.push({ref: pubRef(d), data: {b: pub}});
+  };
+  addDay(X.cur, X.booths, X.roster, X.pay);
+  days[X.cur] = {name: X.ev.name || 'Market', date: X.ev.date || ''};
+  Object.keys(X.events).forEach(k => { const e = X.events[k] || {}; addDay(k, e.booths, e.roster, e.pay); days[k] = {name: String(e.name || 'Market'), date: String(e.date || '')}; });
+  X.log.slice(-300).forEach((x, i) => { if (!x || typeof x.t !== 'number') return; ops.push({ref: F.doc(db, 'days', X.cur, 'log', 'l' + x.t.toString(36) + '-imp-' + i), data: tidyV({t: x.t, w: String(x.w || 'Helper').slice(0, 40), m: String(x.m || '').slice(0, 300), u: ME.uid})}); });
+  ops.push({ref: boardRef(), data: tidyV({tents: X.tents, cfg: X.cfg, cur: X.cur, days, mig4: 1})});
+  return ops;
+}
+async function doSetup() {
+  const name = $('gs-name').value.trim().slice(0, 30), pin = $('gs-pin').value.trim();
+  if (!name) { gerr('gs-err', 'Type your name.'); return; }
+  if (pin.length < 6) { gerr('gs-err', 'The PIN needs at least 6 characters.'); return; }
+  if (!navigator.onLine) { gerr('gs-err', 'Setup needs signal. Connect, then tap Create again.'); return; }
+  gerr('gs-err', ''); const go = $('gs-go'); go.disabled = true;
+  const step = t => { go.textContent = t; };
+  try {
+    step('Saving the PIN…');
+    let secretErr = null;
+    try { await withTimeout(F.setDoc(F.doc(db, 'config', 'secret'), {pin}), 25000, 'no answer'); } catch (e) { secretErr = e; }
+    if (secretErr && !/permission-denied/.test(errCode(secretErr))) throw secretErr;
+    step('Adding you as the owner…');
+    try { await withTimeout(F.setDoc(meRef(), {name, pin, color: PALETTE[0], at: Date.now(), own: true}), 25000, 'no answer'); }
+    catch (e) {
+      if (/permission-denied/.test(errCode(e))) throw {code: secretErr ? 'pin-exists' : 'rules'};
+      throw e;
+    }
+    ME.name = name; ME.color = PALETTE[0]; saveJoin();
+    step('Building the board…');
+    const X = seedState(SEED);
+    const ops = seedOps(X);
+    for (let i = 0; i < ops.length; i += 400) {
+      const bt = F.writeBatch(db);
+      ops.slice(i, i + 400).forEach(o => bt.set(o.ref, o.data));
+      await withTimeout(bt.commit(), 60000, 'no answer');
+    }
+    step('Checking security…');
+    let open = false;
+    try { const s = await withTimeout(F.getDocFromServer(F.doc(db, 'config', 'secret')), 15000); open = !!s; } catch (e) { open = false; }
+    startBoard();
+    if (open) setTimeout(() => toast('Warning: your Firebase rules are not the ones from the guide, so anyone could read the PIN. Paste firestore.rules into Firestore → Rules and publish.', null, null, 15000), 1500);
+    else setTimeout(() => toast('Your board is ready. Share the link and the PIN with your helpers.', null, null, 7000), 1200);
+  } catch (e) {
+    const c = errCode(e);
+    go.disabled = false; go.textContent = 'Create the board';
+    gerr('gs-err', c === 'pin-exists' ? 'A board PIN was already set on this Firebase project. Type that PIN to finish setup, or delete config/secret in the Firebase console to start over.'
+      : c === 'rules' || /permission-denied/.test(c) ? 'Firebase refused. Publish the security rules from firestore.rules (setup guide step 5), then try again.'
+      : /timeout|unavailable|network/.test(c) ? 'No answer from Firebase. Check your signal and try again.'
+      : 'Setup failed (' + c + ').');
+  }
+}
+async function noBoard() {
+  gate('setup');
+}
+
+/* ---- start ---- */
+function startBoard() {
+  joined = true; ready = false; stopListening();
+  R.board = null; R.days = {}; R.logKeys = new Set(); pushWanted = false;
+  S.booths = {}; S.roster = []; S.pay = []; S.log = []; S.events = {};
+  gate('busy', {text: 'Loading the board…'});
+  subscribeBase();
+  clearTimeout(slowT);
+  slowT = setTimeout(() => { if (!ready && joined) gate('busy', {text: navigator.onLine ? 'Still loading. The board appears as soon as Firebase answers.' : 'No signal yet. The board appears as soon as this phone is back online.', retry: true}); }, 9000);
+}
+async function afterAuth() {
+  let j = null; try { j = JSON.parse(store('-join') || 'null'); } catch (e) {}
+  if (j && j.uid === ME.uid) { ME.name = j.name || ''; ME.color = j.color || ''; startBoard(); return; }
+  gate('busy', {text: 'Checking the board…'});
+  try {
+    const s = await withTimeout(F.getDocFromServer(boardRef()), 20000, 'no answer');
+    if (s.exists()) gate('join', {market: (s.data().days && s.data().cur && s.data().days[s.data().cur] || {}).name});
+    else noBoard();
+  } catch (e) {
+    const c = errCode(e);
+    if (/permission-denied/.test(c)) gate('error', {title: 'Firebase is locked', text: 'The security rules are not published yet. Open Firestore Database → Rules in the Firebase console, paste firestore.rules, publish, then reload.'});
+    else if (/not-found|NOT_FOUND|does not exist/i.test(c)) gate('error', {title: 'No database yet', text: 'Create the Cloud Firestore database in the Firebase console (setup guide step 4), then reload.'});
+    else gate('error', {title: 'No connection', text: 'You need signal the first time you open the board on a phone. Connect and try again.', detail: c});
+  }
+}
+function authFailed(e) {
+  const c = errCode(e);
+  if (/operation-not-allowed|admin-restricted/.test(c)) gate('error', {title: 'Turn on Anonymous sign-in', text: 'In the Firebase console open Authentication → Sign-in method and enable Anonymous (setup guide step 3), then reload.'});
+  else if (/api-key|invalid-api|app-not-authorized|unauthorized-domain/.test(c)) gate('error', {title: 'Firebase settings do not match', text: 'Check the values in firebase-config.js, and add this website to Authentication → Settings → Authorized domains.', detail: c});
+  else gate('error', {title: 'No connection', text: 'You need signal the first time you open the board on a phone. Connect and try again.', detail: c});
+}
+function boot() {
+  if (VIEW) { document.body.classList.add('view'); canWrite = false; }
+  if (!F) { gate('error', {title: 'The app did not finish loading', text: 'Reload the page with signal. After the first visit it also opens offline.'}); return; }
+  if (!CFG || !CFG.projectId || !CFG.apiKey || /PASTE|YOUR_/i.test(CFG.apiKey + CFG.projectId)) { gate('config'); return; }
+  gate('busy', {text: 'Connecting…'});
+  let app;
+  try { app = F.initializeApp(CFG); } catch (e) { gate('error', {title: 'Firebase settings have a problem', text: 'Check firebase-config.js.', detail: errCode(e)}); return; }
+  try { db = F.initializeFirestore(app, {localCache: F.persistentLocalCache({tabManager: F.persistentMultipleTabManager()}), ignoreUndefinedProperties: true}); }
+  catch (e) { db = F.initializeFirestore(app, {localCache: F.memoryLocalCache(), ignoreUndefinedProperties: true}); setTimeout(() => toast('This browser cannot keep offline changes. Keep signal while you work.', null, null, 7000), 2000); }
+  if (VIEW) { setSync('wait'); joined = false; subscribeBase(); slowT = setTimeout(() => { if (!ready) gate('busy', {text: 'Still loading…', retry: true}); }, 9000); return; }
+  try { fbAuth = F.initializeAuth(app, {persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence]}); }
+  catch (e) { gate('error', {title: 'Sign-in could not start', text: 'Reload the page.', detail: errCode(e)}); return; }
+  F.onAuthStateChanged(fbAuth, user => {
+    if (!user) { ME.uid = ''; F.signInAnonymously(fbAuth).catch(authFailed); return; }
+    if (user.uid === ME.uid) return;
+    if (ME.uid) { stopListening(); ready = false; joined = false; R.board = null; R.days = {}; }
+    ME.uid = user.uid;
+    afterAuth();
+  }, authFailed);
+}
+const SYNC = {push, loadHist, loadLog, renameMe};
+function helperLines() {
+  const c = {};
+  ids().forEach(id => { const b = get(id); if (st(id) !== 'here' || !b.n) return; const k = b.sb ? whoName(b) : 'Before Firebase or unknown'; c[k] = (c[k] || 0) + 1; });
+  return Object.keys(c).sort((a, b) => c[b] - c[a]).map(k => k + ': ' + c[k] + ' checked in');
+}
+function fillShare() {
+  const base = location.origin + location.pathname.replace(/index\.html$/, '');
+  $('g-l1').value = base; $('g-l2').value = base + '?view=1';
+  renderHelpersList();
+  $('g-leave').textContent = 'Sign this phone out of the board'; $('g-leave').dataset.arm = '';
+}
+$('g-l1c').addEventListener('click', () => copyText($('g-l1').value, 'Helper link copied.'));
+$('g-l2c').addEventListener('click', () => copyText($('g-l2').value, 'View-only link copied.'));
+$('g-leave').addEventListener('click', () => {
+  const b = $('g-leave');
+  if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Tap again: this phone will need the PIN'; return; }
+  store('-join', null); location.reload();
+});
+
+setSync('wait');
+filter = ['open', 'here', 'coming', 'out'].includes(sget('-f')) ? sget('-f') : null;
+catF = CATS.includes(sget('-cat')) ? sget('-cat') : '';
+relHide = sget('-relh') === '1';
+selMode = sget('-selm') === '1'; try { sel = new Set(JSON.parse(sget('-sel') || '[]')); } catch (e) { sel = new Set(); }
+$('q').value = sget('-q') || ''; $('qx').hidden = !$('q').value;
+{ const q0 = $('q').value.trim().toLowerCase(); hitId = (q0 && Object.keys(S.tents).find(id => String(S.tents[id].l).toLowerCase() === q0)) || null; }
+render(true);
+function restoreUI() {
+requestAnimationFrame(() => ['listview', 'dueview'].forEach(k => { const v = +sget('-scr-' + k) || 0; if (v) $(k).scrollTop = v; }));
+{ let u = null; try { u = JSON.parse(sget('-undo') || 'null'); } catch (e) {} if (u && Date.now() - u.t < 7000) showUndo(u.msg, u.snap, 7000 - (Date.now() - u.t)); else sset('-undo', null); }
+const reopen = store('-open');
+if (reopen && S.tents[reopen] && canWrite) { $('sheet').classList.add('noanim'); open(reopen); const sv = +sget('-shs') || 0; requestAnimationFrame(() => { $('sheet').scrollTop = sv; }); }
+if (canWrite) restoreSheet2();
+}
+setInterval(() => { renderHeader(); renderRelease(); }, 30000);
+boot();
+if ('serviceWorker' in navigator && window.isSecureContext && !/[?&]nosw/.test(location.search)) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script></body></html>
