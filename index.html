@@ -5,7 +5,7 @@
    PICTURE: the site map photo edge to edge, white tent chips that turn green, amber or red as vendors arrive
    COLOUR and TYPE: pine green bar, white tents, green here, amber coming, red not here; Barlow Condensed numbers
    LAYOUT: compact top bar with status chips, search and Map/List switch; map fills the rest; bottom sheets for detail */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1613);--ink:light-dark(#122520,#e9f2ee);--mute:light-dark(#5b6e66,#9fb3aa);--line:light-dark(#dde6e1,#25372f);--card:light-dark(#ffffff,#14231e);--pine:#0f3b2c;--here:#15a34a;--come:#f5b301;--out:#dc2626;--open:#ffffff;--openink:#13231d;--due:#b45309;--duebg:light-dark(#fff4dc,#3a2a0c);--dueink:light-dark(#7a3a05,#ffd28a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1613);--ink:light-dark(#122520,#e9f2ee);--mute:light-dark(#5b6e66,#9fb3aa);--line:light-dark(#dde6e1,#25372f);--card:light-dark(#ffffff,#14231e);--pine:#0f3b2c;--here:#15a34a;--come:#f5b301;--out:#dc2626;--cx:#7c3aed;--open:#ffffff;--openink:#13231d;--due:#b45309;--duebg:light-dark(#fff4dc,#3a2a0c);--dueink:light-dark(#7a3a05,#ffd28a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -72,6 +72,10 @@ body.view [data-selmode]{display:none!important}
 .ldot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 body.view .catf{display:none!important}
 .top{padding-top:max(10px,calc(6px + env(safe-area-inset-top)))!important;padding-left:max(3vw,12px,env(safe-area-inset-left));padding-right:max(3vw,12px,env(safe-area-inset-right))}
+#pins .pin.hm.s-cx:not(.dot)::before{content:"";position:absolute;top:-4px;left:-4px;width:9px;height:9px;border-radius:50%;border:1.5px solid #fff;background:var(--cx)}
+@media(max-width:430px){#chips{gap:4px}#chips .chip{padding:4px 5px;min-width:0}#chips .chip span{font-size:11px;letter-spacing:-.15px;white-space:nowrap}#chips .chip b{font-size:22px}}
+#sh-s button{padding:0 2px}@media(max-width:430px){#sh-s{gap:6px}#sh-s button{font-size:17px;min-height:60px}}
+@media(max-width:380px){#sh-s button{font-size:15.5px;letter-spacing:-.2px}}
 </style></head><body><div id="app"></div><div id="gate"><div class="gbox"><div class="glogo"></div><h2>Vendor Check-In</h2><p class="gmsg"><span class="spin"></span>Loading…</p></div></div><template id="shell">
 <style>
 .top{background:var(--pine);color:#fff;padding:10px max(3vw,12px) 10px;flex:none}
@@ -83,13 +87,13 @@ h1{font:700 clamp(22px,5.6vw,28px)/1.05 "Barlow Condensed",sans-serif;margin:0;w
 .pill i{width:9px;height:9px;border-radius:50%;background:#9fb3aa}
 .pill.live i{background:#4ade80}.pill.saving i{background:var(--come)}.pill.err i,.pill.ro i{background:#ff7b6e}
 .icon{width:44px;height:44px;border-radius:12px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;font-size:22px;line-height:1;flex:none}
-.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:1240px;margin:10px auto 0}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;max-width:1240px;margin:10px auto 0}
 .chip{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px;border-radius:12px;border:2px solid transparent;background:#ffffff17;color:#fff;text-align:left}
 .chip i{flex:none;width:16px;height:16px;border-radius:5px;border:2px solid #0004}
 .chip b{font:700 24px/1 "Barlow Condensed",sans-serif}
 .chip span{font-size:13px;font-weight:600;line-height:1.1}
 .chip[aria-pressed=true]{background:#fff;color:var(--pine);border-color:#fff}
-.i-open{background:var(--open)}.i-here{background:var(--here)}.i-coming{background:var(--come)}.i-out{background:var(--out)}
+.i-open{background:var(--open)}.i-here{background:var(--here)}.i-coming{background:var(--come)}.i-out{background:var(--out)}.i-cx{background:var(--cx)}
 @media(max-width:520px){.chip{flex-direction:column;align-items:flex-start;gap:2px;padding:5px 8px}.chip i{position:absolute;opacity:0}.chip b::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:2px;background:var(--c)}.chip span{font-size:12px}}
 .bar{display:flex;gap:8px;align-items:center;max-width:1240px;margin:0 auto;padding:8px max(3vw,12px);flex:none;width:100%;border-bottom:1px solid var(--line)}
 .bar input{flex:1;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;background:var(--card)}
@@ -100,7 +104,7 @@ h1{font:700 clamp(22px,5.6vw,28px)/1.05 "Barlow Condensed",sans-serif;margin:0;w
 .seg button[aria-pressed=true]{background:var(--pine);color:#fff}
 @media(max-height:520px){.top{padding-top:6px;padding-bottom:6px}h1{font-size:20px}.brand p{display:none}.icon{width:40px;height:40px}.chips{margin-top:6px}.chip{min-height:36px;padding:2px 8px;flex-direction:row;align-items:center}.chip b{font-size:20px}.bar{padding-top:5px;padding-bottom:5px}.bar input{height:38px}.seg button{min-height:36px}}
 </style>
-<header class="top"><div class="row"><button class="brand" id="evbtn" aria-label="Market days"><h1 id="ev-n">Christmas Fest</h1><p id="ev-d">Vendor check-in</p></button><span class="pill" id="sync"><i></i><span>Connecting…</span></span><button class="icon" id="menu" aria-label="More options">⋯</button></div><div class="chips" id="chips"><button class="chip" data-f="open" style="--c:var(--open)" aria-pressed="false"><i class="i-open"></i><b id="c-open">0</b><span>Unchecked</span></button><button class="chip" data-f="here" style="--c:var(--here)" aria-pressed="false"><i class="i-here"></i><b id="c-here">0</b><span>Here</span></button><button class="chip" data-f="coming" style="--c:var(--come)" aria-pressed="false"><i class="i-coming"></i><b id="c-coming">0</b><span>Coming</span></button><button class="chip" data-f="out" style="--c:var(--out)" aria-pressed="false"><i class="i-out"></i><b id="c-out">0</b><span>Not here</span></button></div></header>
+<header class="top"><div class="row"><button class="brand" id="evbtn" aria-label="Market days"><h1 id="ev-n">Christmas Fest</h1><p id="ev-d">Vendor check-in</p></button><span class="pill" id="sync"><i></i><span>Connecting…</span></span><button class="icon" id="menu" aria-label="More options">⋯</button></div><div class="chips" id="chips"><button class="chip" data-f="open" style="--c:var(--open)" aria-pressed="false"><i class="i-open"></i><b id="c-open">0</b><span>Unchecked</span></button><button class="chip" data-f="here" style="--c:var(--here)" aria-pressed="false"><i class="i-here"></i><b id="c-here">0</b><span>Here</span></button><button class="chip" data-f="coming" style="--c:var(--come)" aria-pressed="false"><i class="i-coming"></i><b id="c-coming">0</b><span>Coming</span></button><button class="chip" data-f="out" style="--c:var(--out)" aria-pressed="false"><i class="i-out"></i><b id="c-out">0</b><span>Not here</span></button><button class="chip" data-f="cx" style="--c:var(--cx)" aria-pressed="false"><i class="i-cx"></i><b id="c-cx">0</b><span>Cancelled</span></button></div></header>
 <div class="bar"><div class="qw"><input type="search" id="q" placeholder="Tent # or vendor name" aria-label="Find a tent or vendor" enterkeyhint="search" autocomplete="off"><button class="qx" id="qx" type="button" aria-label="Clear search" hidden>×</button></div><div class="seg" role="group" aria-label="View"><button id="v-map" aria-pressed="true">Map</button><button id="v-list" aria-pressed="false">List</button><button id="v-due" aria-pressed="false" aria-label="Unpaid vendors"><span class="usd">$</span><span id="c-due">0</span></button></div><button class="whob" id="v-who" aria-pressed="false" aria-label="Color tents by the helper who checked them in" title="Color by helper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.3.1 4 1.7 4.5 4.3"/></svg></button></div><div class="hleg" id="hleg" hidden></div>
 
 <style>
@@ -119,6 +123,7 @@ h1{font:700 clamp(22px,5.6vw,28px)/1.05 "Barlow Condensed",sans-serif;margin:0;w
 .pin.s-here{background:var(--here);color:#fff;border-color:#063d1b}
 .pin.s-coming{background:var(--come);color:#1d1600;border-color:#6b4d00}
 .pin.s-out{background:var(--out);color:#fff;border-color:#5c0b0b}
+.pin.s-cx{background:var(--cx);color:#fff;border-color:#3b1a78;text-decoration:line-through;text-decoration-thickness:2px}
 .pin.dim{opacity:.45;filter:grayscale(1)}
 .pin.hit{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--pine),0 2px 8px #000a;z-index:3}
 .pin.drag{box-shadow:0 0 0 3px var(--come),0 6px 14px #000a;z-index:4}
@@ -176,9 +181,9 @@ h2 small{font:500 14px Barlow,sans-serif;color:var(--mute)}
 .grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
 .sheet h3{font:700 34px/1 "Barlow Condensed",sans-serif;margin:0 0 2px}
 .meta{color:var(--mute);font-size:14px;margin:0 0 14px}
-.sts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.sts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .sts button{min-height:66px;border-radius:14px;border:3px solid transparent;font:700 21px/1.1 "Barlow Condensed",sans-serif}
-.sts [data-s=here]{background:var(--here);color:#fff}.sts [data-s=coming]{background:var(--come);color:#1d1600}.sts [data-s=out]{background:var(--out);color:#fff}
+.sts [data-s=here]{background:var(--here);color:#fff}.sts [data-s=coming]{background:var(--come);color:#1d1600}.sts [data-s=out]{background:var(--out);color:#fff}.sts [data-s=cx]{background:var(--cx);color:#fff}
 .sts button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
 .clear{display:block;width:100%;min-height:44px;margin-bottom:14px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--mute);font-weight:600}
 .fld{display:block;margin-bottom:12px;font-weight:600;font-size:15px}
@@ -368,6 +373,11 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .vrow.s-here .num{background:var(--here);border-color:var(--here);color:#fff}
 .vrow.s-coming .num{background:var(--come);border-color:var(--come);color:#1d1600}
 .vrow.s-out .num{background:var(--out);border-color:var(--out);color:#fff}
+.vrow.s-cx .num{background:var(--cx);border-color:var(--cx);color:#fff;text-decoration:line-through}
+.drow .tn.s-cx,.rrow .tn.s-cx{background:var(--cx);border-color:var(--cx);color:#fff}.tile.s-cx{background:var(--cx);border-color:var(--cx);color:#fff}
+.cxp{border:2px solid var(--cx);border-radius:14px;padding:10px 12px;margin:0 0 10px}.cxp>p{margin:0 0 8px;font-weight:700;color:var(--cx)}
+.cxr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.cxr button{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:600}.cxr button[aria-pressed=true]{background:var(--cx);border-color:var(--cx);color:#fff}
+.cxf{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}.cxf input{width:22px;height:22px;accent-color:var(--cx)}
 .rt{min-width:0;display:flex;flex-direction:column;gap:2px}
 .rt strong{font-size:16px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .rt small{font-size:13px;color:var(--mute)}
@@ -377,7 +387,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .ci:active{background:var(--here);color:#fff}
 .okk{flex:none;align-self:center;margin-right:14px;color:var(--here);font-weight:700;white-space:nowrap;font-size:15px}
 </style>
-<div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="grab"></div><div class="sh-head"><h3 id="sh-t">Tent</h3><span class="tag late" id="sh-late" hidden>Late</span><span class="tag tier" id="sh-tier" hidden></span></div><p class="meta" id="sh-m"></p><div class="vend"><label class="fld big">Vendor name<input id="sh-n" maxlength="90" autocomplete="off" list="names" placeholder="Type or pick a vendor"></label></div><div class="sts" id="sh-s"><button data-s="here">Here</button><button data-s="coming">Coming</button><button data-s="out">Not here</button></div><button class="repl" id="sh-rep" type="button"><span aria-hidden="true">⇄</span> Replace vendor…</button><button class="clear" id="sh-clear">Clear status (back to white)</button><details class="sec tm" id="sh-tm" hidden><summary><span class="chev">›</span><span>Arrival time</span><b id="sh-tms"></b></summary><div class="tmb"><label class="fld">Checked in at<input type="time" id="sh-at" autocomplete="off"></label><p class="note" id="sh-tmn"></p></div></details><div class="vend"><div class="pay"><button type="button" id="sh-u" aria-pressed="false"><b>$</b><span>Paid</span></button><label class="amt" id="sh-amtw" hidden>Amount due<input id="sh-amt" inputmode="decimal" maxlength="10" placeholder="0.00" autocomplete="off"></label></div><label class="fld" id="sh-dnw" hidden>Note: what it's for<input id="sh-dn" maxlength="60" autocomplete="off" placeholder="Booth fee, check #1042, half paid…"></label><div class="methods" id="sh-meth" hidden><span>Took payment? Tap how they paid:</span><div class="mrow" id="sh-mrow"></div></div><div class="pays" id="sh-pays"></div><div class="sec"><h4>Setup checklist</h4><div class="ck" id="sh-ck"></div></div><label class="fld">Category<select id="sh-cat" autocomplete="off"></select></label><label class="fld">Phone<input id="sh-p" maxlength="30" inputmode="tel" autocomplete="off"></label><div class="calls" id="sh-calls" hidden><a class="btn" id="sh-call" href="#">Call</a><a class="btn" id="sh-text" href="#">Text</a><span id="sh-pnum"></span></div><label class="fld">Notes<textarea id="sh-x" maxlength="300"></textarea></label><p class="lkinfo" id="sh-lki" hidden><span id="sh-lkt"></span><button class="btn" id="sh-unlk">Unlink</button></p><div class="move" id="sh-lkrow"><label class="fld">Link with another tent (for x2 spaces)<input id="sh-lk" maxlength="6" autocomplete="off" placeholder="Tent #"></label><button class="btn" id="sh-lkb">Link</button></div><div class="move"><label class="fld">Move this vendor to tent<input id="sh-mv" maxlength="6" autocomplete="off" placeholder="Tent #"></label><button class="btn" id="sh-mvb">Move</button></div><p class="hist" id="sh-hist"></p></div><datalist id="names"></datalist><div class="two ed"><label class="fld">Tent number<input id="sh-l" maxlength="6" autocomplete="off"></label><label class="fld">Area<select id="sh-sec"></select></label></div><div class="acts"><button class="btn del ed" id="sh-del">Remove tent</button><button class="btn" id="sh-c">Close</button><button class="btn pri" id="sh-ok">Save</button></div></div></div>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="grab"></div><div class="sh-head"><h3 id="sh-t">Tent</h3><span class="tag late" id="sh-late" hidden>Late</span><span class="tag tier" id="sh-tier" hidden></span></div><p class="meta" id="sh-m"></p><div class="vend"><label class="fld big">Vendor name<input id="sh-n" maxlength="90" autocomplete="off" list="names" placeholder="Type or pick a vendor"></label></div><div class="sts" id="sh-s"><button data-s="here">Here</button><button data-s="coming">Coming</button><button data-s="out">Not here</button><button data-s="cx">Cancelled</button></div><div class="cxp" id="sh-cxp" hidden><p>Cancellation</p><div class="cxr" id="sh-cxr"></div><label class="fld">What they said<input id="sh-cxn" maxlength="200" placeholder="Optional note" autocomplete="off"></label><label class="cxf"><input type="checkbox" id="sh-cxf">Refund or credit owed</label></div><button class="repl" id="sh-rep" type="button"><span aria-hidden="true">⇄</span> Replace vendor…</button><button class="clear" id="sh-clear">Clear status (back to white)</button><details class="sec tm" id="sh-tm" hidden><summary><span class="chev">›</span><span>Arrival time</span><b id="sh-tms"></b></summary><div class="tmb"><label class="fld">Checked in at<input type="time" id="sh-at" autocomplete="off"></label><p class="note" id="sh-tmn"></p></div></details><div class="vend"><div class="pay"><button type="button" id="sh-u" aria-pressed="false"><b>$</b><span>Paid</span></button><label class="amt" id="sh-amtw" hidden>Amount due<input id="sh-amt" inputmode="decimal" maxlength="10" placeholder="0.00" autocomplete="off"></label></div><label class="fld" id="sh-dnw" hidden>Note: what it's for<input id="sh-dn" maxlength="60" autocomplete="off" placeholder="Booth fee, check #1042, half paid…"></label><div class="methods" id="sh-meth" hidden><span>Took payment? Tap how they paid:</span><div class="mrow" id="sh-mrow"></div></div><div class="pays" id="sh-pays"></div><div class="sec"><h4>Setup checklist</h4><div class="ck" id="sh-ck"></div></div><label class="fld">Category<select id="sh-cat" autocomplete="off"></select></label><label class="fld">Phone<input id="sh-p" maxlength="30" inputmode="tel" autocomplete="off"></label><div class="calls" id="sh-calls" hidden><a class="btn" id="sh-call" href="#">Call</a><a class="btn" id="sh-text" href="#">Text</a><span id="sh-pnum"></span></div><label class="fld">Notes<textarea id="sh-x" maxlength="300"></textarea></label><p class="lkinfo" id="sh-lki" hidden><span id="sh-lkt"></span><button class="btn" id="sh-unlk">Unlink</button></p><div class="move" id="sh-lkrow"><label class="fld">Link with another tent (for x2 spaces)<input id="sh-lk" maxlength="6" autocomplete="off" placeholder="Tent #"></label><button class="btn" id="sh-lkb">Link</button></div><div class="move"><label class="fld">Move this vendor to tent<input id="sh-mv" maxlength="6" autocomplete="off" placeholder="Tent #"></label><button class="btn" id="sh-mvb">Move</button></div><p class="hist" id="sh-hist"></p></div><datalist id="names"></datalist><div class="two ed"><label class="fld">Tent number<input id="sh-l" maxlength="6" autocomplete="off"></label><label class="fld">Area<select id="sh-sec"></select></label></div><div class="acts"><button class="btn del ed" id="sh-del">Remove tent</button><button class="btn" id="sh-c">Close</button><button class="btn pri" id="sh-ok">Save</button></div></div></div>
 <div class="scrim" id="msheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-t"><div class="grab"></div><h3 id="m-t">Menu</h3><p class="mh">Market morning</p><button class="mitem" id="m-rel"><span>Fill open spots<small id="m-rel-s">No-shows and empty tents, with your standby vendors</small></span>›</button><button class="mitem" id="m-txt"><span>Text vendors<small>Copy phone numbers for a group, or open Messages</small></span>›</button><button class="mitem" id="m-rep"><span>End-of-day report<small>Attendance, money, late arrivals and checklist gaps</small></span>›</button><p class="mh">Vendors</p><button class="mitem" id="m-imp"><span>Import vendor list<small>Paste names and tent numbers to fill in every tent at once</small></span>›</button><button class="mitem" id="m-ros"><span id="m-ros-t">Unassigned vendors<small>Vendors on your list without a tent yet</small></span>›</button><button class="mitem" id="m-copy"><span>Copy status list<small>A text list of who is here, coming and missing</small></span>›</button><textarea id="copybox" readonly hidden aria-label="Status list"></textarea><p class="mh">Market</p><button class="mitem" id="m-days"><span>Market days<small id="m-days-s">Switch market, or start a new one from this list</small></span>›</button><button class="mitem" id="m-log"><span>Activity log<small>Who changed what, and when</small></span>›</button><button class="mitem" id="m-set"><span>Settings<small>Arrival and setup times, checklist, your name</small></span>›</button><button class="mitem" id="m-edit"><span>Edit layout<small>Move, add, rename or remove tents on the map</small></span>›</button><label class="mitem"><span>Quick tap<small>Each tap on a tent steps it: white → Here → Coming → Not here → white</small></span><input type="checkbox" id="quick"></label><button class="mitem" id="m-reset"><span>Reset all statuses<small>Every tent back to white and checklists cleared. Names and payments stay.</small></span>›</button><div class="acts" style="margin-top:14px"><button class="btn" id="m-close">Close</button></div></div></div>
 <div class="scrim" id="rsheet"><div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="r-t"><div class="grab"></div><h3 id="r-t">Fill open spots</h3><p class="meta" id="r-m"></p><button class="btn wfull" id="r-sweep">Mark unchecked vendors Not here</button><div id="r-list"></div><div class="acts"><button class="btn" id="r-c">Close</button></div></div></div>
 <div class="scrim" id="tsheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-t"><div class="grab"></div><h3 id="t-t">Text vendors</h3><p class="meta">Pick a group. Copy the numbers into a group text, or open Messages with them filled in.</p><div class="grp" id="t-grp"></div><p class="sum" id="t-sum"></p><div class="acts"><button class="btn" id="t-copy">Copy numbers</button><a class="btn pri" id="t-open" href="#">Open Messages</a></div><p class="note" id="t-miss"></p><div class="acts"><button class="btn" id="t-c">Close</button></div></div></div>
@@ -396,8 +406,9 @@ const IMG_BASE = 'full-map.webp', IMG_HI = 'coastline-lot.webp';
 const MW = 1320, MH = 1192, HI = [983.7, 264.9, 268.9, 247.3], MAXS = 4;
 const AREAS = [{id:'west', name:'Halifax Dr West'}, {id:'tiki', name:'Tiki Docks'}, {id:'east', name:'Halifax Dr East'}, {id:'coast', name:'Coastline Lot'}];
 const FULLDEF = {"1":[988,352],"2":[975,358],"3":[962,357],"4":[949,358],"5":[937,358],"6":[925,355],"7":[914,354],"8":[905,353],"9":[897,352],"10":[884,352],"11":[871,352],"12":[861,357],"13":[848,361],"14":[836,366],"15":[824,375],"16":[812,385],"17":[799,397],"18":[787,406],"19":[774,418],"20":[762,430],"21":[752,443],"22":[748,454],"23":[726,471],"24":[715,477],"25":[704,484],"26":[692,488],"27":[681,495],"28":[671,501],"29":[664,488],"30":[654,478],"31":[626,489],"32":[619,500],"33":[621,514],"34":[632,523],"35":[616,530],"71":[633,577],"72":[640,570],"73":[647,560],"74":[704,536],"75":[716,540],"76":[778,546],"77":[782,554],"T1":[744,554],"T2":[760,577],"T3":[776,605],"T4":[804,594],"T5":[816,618],"36":[600,536],"37":[589,542],"38":[579,545],"39":[571,553],"40":[561,557],"41":[541,561],"42":[531,567],"43":[520,572],"44":[509,578],"45":[493,587],"46":[480,592],"47":[469,597],"48":[456,603],"49":[443,610],"50":[429,616],"51":[416,622],"52":[405,626],"53":[392,633],"54":[382,638],"55":[358,640],"56":[345,641],"57":[330,643],"58":[317,646],"59":[303,649],"60":[290,653],"61":[279,659],"62":[266,665],"63":[255,671],"64":[228,684],"65":[219,691],"66":[210,699],"67":[198,704],"68":[186,710],"69":[169,716],"70":[153,724],"78":[1001.7,348.9],"79":[1013.8,344.5],"80":[1025.9,340.1],"81":[1038.0,335.7],"82":[1050.1,331.4],"83":[1062.2,327.0],"84":[1074.3,322.6],"85":[1086.4,318.2],"86":[1098.6,313.8],"87":[1110.7,309.4],"88":[1122.8,305.1],"89":[1134.9,300.7],"90":[1147.0,296.3],"91":[1159.1,291.9],"92":[1171.2,287.5],"93":[1183.3,283.2],"94":[1195.4,278.8],"100":[1143.8,332.1],"101":[1157.7,326.1],"102":[1171.5,320.1],"103":[1185.3,314.1],"95":[1024.0,383.7],"125":[1043.0,375.3],"96":[1059.3,366.9],"97":[1072.0,360.4],"98":[1085.0,354.2],"99":[1098.0,349.8],"124":[1106.1,360.9],"114":[1161.3,448.5],"113":[1172.1,444.4],"104":[1150.5,344.6],"105":[1155.3,354.2],"106":[1160.1,363.8],"107":[1164.9,373.4],"108":[1169.7,383.0],"109":[1174.5,392.6],"110":[1179.3,402.2],"111":[1184.1,411.8],"112":[1188.9,421.4],"123":[1099.6,387.3],"122":[1103.7,395.8],"121":[1107.9,404.4],"120":[1112.0,412.9],"119":[1116.1,421.5],"118":[1120.2,430.1],"117":[1124.3,438.6],"116":[1128.4,447.2],"115":[1132.5,455.7]};
-const LABEL = {open:'Unchecked', here:'Here', coming:'Coming', out:'Not here'};
-const NEXT = {open:'here', here:'coming', coming:'out', out:'open'};
+const LABEL = {open:'Unchecked', here:'Here', coming:'Coming', out:'Not here', cx:'Cancelled'};
+const CX_REASONS = ['Weather', 'Sick or family', 'Vehicle or equipment', 'Double-booked', 'Other'];
+const NEXT = {open:'here', here:'coming', coming:'out', out:'open', cx:'open'};
 const LKEY = 'fest-checkin-v1';
 
 function defSec(id) {
@@ -448,7 +459,7 @@ function put(id, patch, keepWho) {
 }
 function setStatus(id, s, quiet) {
   const t = Date.now(), group = [id].concat(linkedOf(id));
-  group.forEach(x => put(x, {s, at: s === 'open' ? null : t, lo: s === 'here' ? (get(x).lo || null) : null}));
+  group.forEach(x => put(x, Object.assign({s, at: s === 'open' ? null : t, lo: s === 'here' ? (get(x).lo || null) : null}, s === 'cx' ? {} : {cxr: null, cxn: null, cxf: null})));
   if (!quiet) logx('Tent ' + group.map(x => S.tents[x].l).join(' + ') + (get(id).n ? ' (' + get(id).n + ')' : '') + ': ' + LABEL[s] + (s === 'here' && S.cfg.autoLate && lateAt(t) ? ', late' : ''));
 }
 function matches(id) {
@@ -650,7 +661,7 @@ function renderAreas() {
 const byName = (a, b) => { const x = (get(a).n || '').trim(), y = (get(b).n || '').trim(); if (!x !== !y) return x ? -1 : 1; return x.localeCompare(y, undefined, {sensitivity: 'base', numeric: true}) || num(a) - num(b); };
 function rowHtml(id) {
   const b = get(id), s = st(id), ln = linkedOf(id);
-  const sub = [LABEL[s] + (s !== 'open' && b.at ? ' · ' + clock(b.at) : '') + (s !== 'open' && b.sb ? ' · <span class="byl"><i style="background:' + esc(helperColor(b.sb)) + '"></i>' + esc(whoName(b)) + '</span>' : ''), isLate(id) ? '<span class="lt">Late</span>' : '', ln.length ? '↔ ' + ln.map(x => esc(S.tents[x].l)).join(', ') : '', b.mv ? 'from ' + esc(b.mv) : '', b.rp ? 'replaced ' + esc(b.rp) : ''].filter(Boolean).join(' · ');
+  const sub = [LABEL[s] + (s === 'cx' && b.cxr ? ' · ' + esc(b.cxr) : '') + (s === 'cx' && b.cxf ? ' · refund owed' : '') + (s !== 'open' && b.at ? ' · ' + clock(b.at) : '') + (s !== 'open' && b.sb ? ' · <span class="byl"><i style="background:' + esc(helperColor(b.sb)) + '"></i>' + esc(whoName(b)) + '</span>' : ''), isLate(id) ? '<span class="lt">Late</span>' : '', ln.length ? '↔ ' + ln.map(x => esc(S.tents[x].l)).join(', ') : '', b.mv ? 'from ' + esc(b.mv) : '', b.rp ? 'replaced ' + esc(b.rp) : ''].filter(Boolean).join(' · ');
   const pk = selMode && sel.has(id);
   const act = selMode ? '<span class="ckb' + (pk ? ' on' : '') + '" aria-hidden="true">' + (pk ? '✓' : '') + '</span>' : !b.n ? '' : s === 'here' ? '<span class="okk">✓<span class="okt"> Here</span></span>' : listDen ? '' : '<button class="ci" data-ci="' + esc(id) + '">Check in</button>';
   return '<div class="vrow s-' + s + (matches(id) ? '' : ' dim') + (pk ? ' pick' : '') + (isLate(id) ? ' islate' : '') + (helperMode && s !== 'open' ? ' hm" style="--hc:' + esc(helperColor(byOf(b))) : '') + '"><button class="rmain" data-id="' + esc(id) + '"' + (selMode ? ' aria-pressed="' + pk + '"' : '') + ' aria-label="Tent ' + esc(S.tents[id].l) + ', ' + esc(b.n || 'empty') + ', ' + LABEL[s] + '"><span class="num">' + esc(S.tents[id].l) + '</span><span class="rt"><strong>' + (b.u ? '<i class="usd">$</i>' : '') + (b.n ? esc(b.n) : '<em>Empty tent</em>') + '</strong><small>' + sub + '</small></span></button>' + act + '</div>';
@@ -659,7 +670,7 @@ function renderList() {
   const tools = '<div class="ltools"><div class="seg sm" role="group" aria-label="Sort list">' + [['num', 'Tent #'], ['az', 'A–Z'], ['area', 'Area']].map(([k, l]) => '<button data-sort="' + k + '" aria-pressed="' + (listSort === k) + '">' + l + '</button>').join('') + '</div><div class="seg sm zm" role="group" aria-label="List size"><button data-den="1" aria-label="Zoom out: smaller rows"' + (listDen >= 2 ? ' disabled' : '') + '>−</button><button data-den="-1" aria-label="Zoom in: bigger rows"' + (listDen <= 0 ? ' disabled' : '') + '>+</button></div><button class="btn selb" data-selmode="1" aria-pressed="' + selMode + '">' + (selMode ? 'Done' : 'Select') + '</button>' + catSelect() + '</div>';
   const rosOpen = store('-rosopen') === '1';
   const ros = S.roster.length && !filter && !catF && !$('q').value.trim() ? '<div class="ros-box"><button class="ros-h" id="ros-t" aria-expanded="' + rosOpen + '"><span class="chev">›</span>Unassigned <b>' + S.roster.length + '</b><small>' + (rosOpen ? 'tap a name to place it' : 'tap to show') + '</small></button>' +
-    (rosOpen ? '<div class="ros">' + S.roster.map((r, i) => '<button data-r="' + i + '">' + esc(r.n) + (r.ns ? ' · no-show, tent ' + esc(r.ns) : r.fr ? ' · was in tent ' + esc(r.fr) : '') + '</button>').join('') + '</div>' : '') + '</div>' : '';
+    (rosOpen ? '<div class="ros">' + S.roster.map((r, i) => '<button data-r="' + i + '">' + esc(r.n) + (r.cx ? ' · cancelled, tent ' + esc(r.ns) + (r.cxr ? ' (' + esc(r.cxr) + ')' : '') : r.ns ? ' · no-show, tent ' + esc(r.ns) : r.fr ? ' · was in tent ' + esc(r.fr) : '') + '</button>').join('') + '</div>' : '') + '</div>' : '';
   let body = '';
   if (listSort === 'area') {
     body = AREAS.map(a => {
@@ -681,7 +692,7 @@ function renderList() {
 }
 function render(rebuild) {
   renderLegend();
-  const c = {open:0, here:0, coming:0, out:0};
+  const c = {open:0, here:0, coming:0, out:0, cx:0};
   ids().forEach(id => c[st(id)]++);
   Object.keys(c).forEach(k => $('c-' + k).textContent = c[k]);
   document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === filter)));
@@ -923,6 +934,14 @@ $('sh-s').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || editing == null) return;
   const id = editing; saveSheet(id);
   const sn = snapOf(id), was = st(id);
+  if (b.dataset.s === 'cx') {
+    if (was !== 'cx') { setStatus(id, 'cx'); changed(); offerUndo('Tent ' + S.tents[id].l + (get(id).n ? ' ' + get(id).n : '') + ': Cancelled', sn); }
+    updMeta(id); fillCx(id);
+    document.querySelectorAll('#sh-s button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.s === 'cx')));
+    $('sh-clear').hidden = false;
+    setTimeout(() => $('sh-cxp').scrollIntoView({block: 'nearest', behavior: 'smooth'}), 60);
+    return;
+  }
   if (b.dataset.s !== was) setStatus(id, b.dataset.s);
   close(); changed();
   if (b.dataset.s !== was) offerUndo('Tent ' + S.tents[id].l + (get(id).n ? ' ' + get(id).n : '') + ': ' + LABEL[b.dataset.s], sn);
@@ -1049,14 +1068,14 @@ $('add').addEventListener('click', () => {
 $('m-reset').addEventListener('click', () => { $('msheet').classList.remove('on'); $('cf').classList.add('on'); });
 $('cf-no').addEventListener('click', () => $('cf').classList.remove('on'));
 $('cf-yes').addEventListener('click', () => {
-  Object.keys(S.booths).forEach(id => put(id, {s: 'open', at: null, ck: null, lo: null}));
+  Object.keys(S.booths).forEach(id => put(id, {s: 'open', at: null, ck: null, lo: null, cxr: null, cxn: null, cxf: null}));
   logx('Reset all statuses'); $('cf').classList.remove('on'); changed(); toast('All tents are white again.');
 });
 $('m-copy').addEventListener('click', () => {
-  const gr = {here:[], coming:[], out:[], open:[]};
+  const gr = {here:[], coming:[], out:[], open:[], cx:[]};
   ids().forEach(id => { const b = get(id); gr[st(id)].push('#' + S.tents[id].l + (b.n ? ' ' + b.n : '') + (b.u ? ' [UNPAID' + (money(b.a) ? ' ' + fmt(money(b.a)) : '') + ']' : '') + (b.p ? ' (' + b.p + ')' : '')); });
   const txt = 'Christmas Fest check-in, ' + new Date().toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) + '\n\n' +
-    ['here','coming','out','open'].map(k => LABEL[k] + ' (' + gr[k].length + '):\n' + (gr[k].join('\n') || '—')).join('\n\n') + (S.roster.length ? '\n\nNo tent yet (' + S.roster.length + '):\n' + S.roster.map(r => r.n + (r.p ? ' (' + r.p + ')' : '')).join('\n') : '');
+    ['here','coming','out','cx','open'].map(k => LABEL[k] + ' (' + gr[k].length + '):\n' + (gr[k].join('\n') || '—')).join('\n\n') + (S.roster.length ? '\n\nNo tent yet (' + S.roster.length + '):\n' + S.roster.map(r => r.n + (r.p ? ' (' + r.p + ')' : '')).join('\n') : '');
   const box = $('copybox'); box.value = txt;
   const fail = () => { box.hidden = false; box.focus(); box.select(); toast('Copy is blocked here. Select the list below and copy it.'); };
   try { navigator.clipboard.writeText(txt).then(() => toast('Status list copied.'), fail); } catch (e) { fail(); }
@@ -1134,15 +1153,20 @@ function evList() {
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 }
 function vendorStats(n) {
-  const key = norm(n), r = {booked: 0, came: 0, late: 0, ns: 0, paid: 0, tier: ''};
+  const key = norm(n), r = {booked: 0, came: 0, late: 0, ns: 0, cx: 0, paid: 0, tier: ''};
   if (!key) return r;
   const today = todayStr();
   evList().forEach(ev => {
     const bs = Object.values(ev.booths || {}).filter(b => norm(b.n) === key);
+    const bench = (ev.roster || []).filter(x => x.ns && norm(x.n) === key);
     if (bs.length) {
       r.booked++;
       if (bs.some(b => b.s === 'here')) { r.came++; if (bs.some(b => b.s === 'here' && lateB(b, ev.date || ''))) r.late++; }
+      else if (bs.some(b => b.s === 'cx')) r.cx++;
       else if (bs.some(b => b.s === 'out') || (ev.date && ev.date < today)) r.ns++;
+    } else if (bench.length) {
+      r.booked++;
+      if (bench.some(x => x.cx)) r.cx++; else r.ns++;
     }
     (ev.pay || []).forEach(p => { if (norm(p.n) === key) r.paid += p.amt; });
   });
@@ -1162,8 +1186,39 @@ function renderSheetPays(id) {
   $('sh-pays').innerHTML = S.pay.map((p, i) => ({p, i})).filter(({p}) => p.id === id || (n && norm(p.n) === n))
     .map(({p, i}) => '<div class="payl"><span>Paid ' + esc(payLine(p)) + ' · ' + clock(p.t) + '</span><button data-pu="' + i + '" aria-label="Undo payment">×</button></div>').join('');
 }
+function fillCx(id) {
+  const b = get(id), on = st(id) === 'cx' && !editMode;
+  $('sh-cxp').hidden = !on;
+  if (!on) return;
+  $('sh-cxr').innerHTML = CX_REASONS.map(r => '<button type="button" data-cxr="' + esc(r) + '" aria-pressed="' + (b.cxr === r) + '">' + esc(r) + '</button>').join('');
+  if (document.activeElement !== $('sh-cxn')) $('sh-cxn').value = b.cxn || '';
+  $('sh-cxf').checked = !!b.cxf;
+}
+$('sh-cxr').addEventListener('click', e => {
+  const b = e.target.closest('[data-cxr]'); if (!b || editing == null) return;
+  if (!canWrite) { toast('View only.'); return; }
+  const id = editing, r = get(id).cxr === b.dataset.cxr ? null : b.dataset.cxr;
+  [id].concat(linkedOf(id)).forEach(x => put(x, {cxr: r}));
+  if (r) logx('Tent ' + S.tents[id].l + (get(id).n ? ' (' + get(id).n + ')' : '') + ': cancelled, ' + r);
+  fillCx(id); changed();
+});
+$('sh-cxn').addEventListener('change', () => {
+  if (editing == null || !canWrite) return;
+  const id = editing, v = $('sh-cxn').value.trim().slice(0, 200);
+  [id].concat(linkedOf(id)).forEach(x => put(x, {cxn: v || null}));
+  changed();
+});
+$('sh-cxf').addEventListener('change', () => {
+  if (editing == null) return;
+  if (!canWrite) { toast('View only.'); $('sh-cxf').checked = !$('sh-cxf').checked; return; }
+  const id = editing, on = $('sh-cxf').checked;
+  [id].concat(linkedOf(id)).forEach(x => put(x, {cxf: on ? 1 : null}));
+  logx('Tent ' + S.tents[id].l + (get(id).n ? ' (' + get(id).n + ')' : '') + ': refund or credit ' + (on ? 'owed' : 'settled'));
+  changed();
+});
 function fillSheetExtras(id) {
   const b = get(id);
+  fillCx(id);
   $('sh-ck').innerHTML = '<label class="lateck"><input type="checkbox" id="sh-lateck"' + (isLate(id) ? ' checked' : '') + '>Arrived late</label>' + (S.cfg.checks.length ? S.cfg.checks.map((c, i) => '<label><input type="checkbox" data-ck="' + i + '"' + ((b.ck || {})[c] ? ' checked' : '') + '>' + esc(c) + '</label>').join('') : '');
   $('sh-cat').innerHTML = '<option value="">No category</option>' + CATS.map(c => '<option value="' + esc(c) + '"' + (b.c === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
   $('sh-cat').value = CATS.includes(b.c) ? b.c : '';
@@ -1176,7 +1231,7 @@ function fillSheetExtras(id) {
   renderSheetPays(id);
   const r = vendorStats(b.n);
   $('sh-tier').hidden = editMode || !r.tier; $('sh-tier').textContent = r.tier + ' vendor';
-  $('sh-hist').textContent = b.n && r.booked ? 'History: ' + r.came + ' of ' + r.booked + ' market' + (r.booked === 1 ? '' : 's') + ' attended · ' + r.late + ' late · ' + r.ns + ' no-show' + (r.ns === 1 ? '' : 's') + (r.paid ? ' · ' + fmt(r.paid) + ' paid' : '') : '';
+  $('sh-hist').textContent = b.n && r.booked ? 'History: ' + r.came + ' of ' + r.booked + ' market' + (r.booked === 1 ? '' : 's') + ' attended · ' + r.late + ' late · ' + r.ns + ' no-show' + (r.ns === 1 ? '' : 's') + (r.cx ? ' · ' + r.cx + ' cancelled' : '') + (r.paid ? ' · ' + fmt(r.paid) + ' paid' : '') : '';
 }
 function updMeta(id) {
   const t = S.tents[id], b = get(id), s = st(id), area = (AREAS.find(a => a.id === t.sec) || {}).name || '';
@@ -1265,7 +1320,7 @@ $('sh-unlk').addEventListener('click', () => {
 
 /* fill open spots (no-show release) */
 const waiting = () => ids().filter(id => st(id) === 'open' && get(id).n);
-const openSpots = () => ids().filter(id => st(id) === 'out' || !get(id).n);
+const openSpots = () => ids().filter(id => st(id) === 'out' || st(id) === 'cx' || !get(id).n);
 function fillNames() { $('names').innerHTML = S.roster.filter(r => !r.ns).map(r => '<option value="' + esc(r.n) + '">').join(''); }
 function renderRel() {
   fillNames();
@@ -1275,19 +1330,24 @@ function renderRel() {
   $('r-sweep').textContent = 'Mark ' + w.length + ' unchecked vendor' + (w.length === 1 ? '' : 's') + ' Not here';
   $('r-list').innerHTML = sp.length ? sp.map(id => {
     const b = get(id);
-    return '<div class="rrow"><div class="tn s-' + st(id) + '">' + esc(S.tents[id].l) + '</div><div><strong>' + (b.n ? esc(b.n) : 'Empty tent') + '</strong><small>' + (b.n ? 'Not here · goes to unassigned if replaced' : 'No vendor assigned') + '</small></div><div class="move"><button class="repl" data-pick="' + esc(id) + '"><span aria-hidden="true">⇄</span> ' + (b.n ? 'Replace with…' : 'Fill with…') + '</button></div></div>';
+    return '<div class="rrow"><div class="tn s-' + st(id) + '">' + esc(S.tents[id].l) + '</div><div><strong>' + (b.n ? esc(b.n) : 'Empty tent') + '</strong><small>' + (b.n ? (st(id) === 'cx' ? 'Cancelled' + (b.cxr ? ' (' + esc(b.cxr) + ')' : '') + ' · stays on record if replaced' : 'Not here · goes to unassigned if replaced') : 'No vendor assigned') + '</small></div><div class="move"><button class="repl" data-pick="' + esc(id) + '"><span aria-hidden="true">⇄</span> ' + (b.n ? 'Replace with…' : 'Fill with…') + '</button></div></div>';
   }).join('') : '<p class="empty">No open spots. Every tent has a vendor who is here, coming or not checked yet.</p>';
+}
+function benchRecord(old, L) {
+  const r = {n: old.n, p: old.p || '', ns: L};
+  if (old.s === 'cx') { r.cx = 1; if (old.cxr) r.cxr = old.cxr; if (old.cxn) r.cxn = old.cxn; if (old.cxf) r.cxf = 1; if (old.at) r.cxt = old.at; if (old.sb) r.sb = old.sb; if (old.sw) r.sw = old.sw; }
+  return r;
 }
 function placeStandby(id, name) {
   const nm = name.trim(); if (!nm) { toast('Type or pick a vendor name.'); return false; }
   const old = Object.assign({}, get(id));
-  if (old.n && old.n.toLowerCase() !== nm.toLowerCase() && !S.roster.some(r => r.n.toLowerCase() === old.n.toLowerCase())) S.roster.push({n: old.n, p: old.p || '', ns: S.tents[id].l, u: old.u || null, a: old.a || null});
+  if (old.n && old.n.toLowerCase() !== nm.toLowerCase() && !S.roster.some(r => r.n.toLowerCase() === old.n.toLowerCase())) S.roster.push(Object.assign(benchRecord(old, S.tents[id].l), {u: old.u || null, a: old.a || null}));
   if (old.lk) unlinkTent(id);
   const ri = S.roster.findIndex(r => !r.ns && r.n.toLowerCase() === nm.toLowerCase());
   const rp = ri >= 0 ? S.roster.splice(ri, 1)[0] : null;
   delete S.booths[id];
   put(id, {n: nm, p: rp ? rp.p : '', s: 'here', at: Date.now(), c: guessCat(nm) || null, u: rp && rp.u ? 1 : null, a: rp && rp.u ? rp.a : null});
-  logx('Tent ' + S.tents[id].l + ': spot given to ' + nm + (old.n ? ' (no-show: ' + old.n + ')' : ''));
+  logx('Tent ' + S.tents[id].l + ': spot given to ' + nm + (old.n ? (old.s === 'cx' ? ' (cancelled: ' : ' (no-show: ') + old.n + ')' : ''));
   return true;
 }
 $('m-rel').addEventListener('click', () => { $('msheet').classList.remove('on'); renderRel(); $('rsheet').classList.add('on'); });
@@ -1315,7 +1375,7 @@ $('relb-go').addEventListener('click', () => { renderRel(); $('rsheet').classLis
 $('relb-x').addEventListener('click', () => { relHide = true; sset('-relh', '1'); renderRelease(); });
 
 /* text vendors */
-const GROUPS = [['coming', 'Coming'], ['open', 'Unchecked'], ['out', 'Not here'], ['here', 'Here'], ['unpaid', 'Unpaid'], ['all', 'Everyone']];
+const GROUPS = [['coming', 'Coming'], ['open', 'Unchecked'], ['out', 'Not here'], ['cx', 'Cancelled'], ['here', 'Here'], ['unpaid', 'Unpaid'], ['all', 'Everyone']];
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function tIds(g) { return ids().filter(id => get(id).n && (g === 'all' || (g === 'unpaid' ? get(id).u : st(id) === g))); }
 function tNums(g) { const seen = new Set(); tIds(g).forEach(id => { const d = String(get(id).p || '').replace(/\D/g, ''); if (d.length >= 10) seen.add(d.length === 10 ? '+1' + d : '+' + d); }); return [...seen]; }
@@ -1337,7 +1397,7 @@ $('t-c').addEventListener('click', () => $('tsheet').classList.remove('on'));
 /* end-of-day report */
 let repText = '';
 function renderReport() {
-  const all = ids().filter(id => get(id).n), c = {here: 0, coming: 0, out: 0, open: 0};
+  const all = ids().filter(id => get(id).n), c = {here: 0, coming: 0, out: 0, open: 0, cx: 0};
   all.forEach(id => c[st(id)]++);
   const late = all.filter(isLate), noshow = all.filter(id => st(id) === 'out' || st(id) === 'open'), coming = all.filter(id => st(id) === 'coming');
   const tot = payTotals(), owed = ids().filter(id => get(id).u), owedSum = owed.reduce((t, id) => t + money(get(id).a), 0);
@@ -1347,12 +1407,15 @@ function renderReport() {
   const L = id => '#' + S.tents[id].l + ' ' + get(id).n;
   const sec = (title, items) => items.length ? '<h4>' + esc(title) + ' (' + items.length + ')</h4><ul>' + items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>' : '';
   const hist = Object.values(all.reduce((o, id) => { const k = norm(get(id).n); if (!o[k]) o[k] = {n: get(id).n.replace(/\s*x\s*\d+\s*$/i, ''), r: vendorStats(get(id).n)}; return o; }, {})).sort((a, b) => b.r.came - a.r.came || a.n.localeCompare(b.n));
+  const cxl = all.filter(id => st(id) === 'cx').map(id => L(id) + (get(id).cxr ? ': ' + get(id).cxr : '') + (get(id).cxn ? ' (' + get(id).cxn + ')' : '') + (get(id).cxf ? ' · REFUND/CREDIT OWED' : ''))
+    .concat(S.roster.filter(r => r.cx).map(r => '#' + r.ns + ' ' + r.n + (r.cxr ? ': ' + r.cxr : '') + (r.cxn ? ' (' + r.cxn + ')' : '') + (r.cxf ? ' · REFUND/CREDIT OWED' : '') + ' · tent given to another vendor'));
   const L1 = [
+    ['Cancelled', cxl],
     ['No-shows', noshow.map(L)], ['Still coming', coming.map(L)], ['Late arrivals', late.map(id => L(id) + ' at ' + clock(get(id).at))],
     ['Setup checklist gaps', gaps.map(g => L(g.id) + ': missing ' + g.miss.join(', '))], ['Still owed', owed.map(id => '#' + S.tents[id].l + ' ' + (get(id).n || '') + (money(get(id).a) ? ' ' + fmt(money(get(id).a)) : '') + (get(id).dn ? ' · ' + get(id).dn : ''))],
     ['Payments taken', S.pay.map(p => '#' + p.l + ' ' + p.n + ': ' + payLine(p) + ' at ' + clock(p.t))],
     ['Checked in by helper', helperLines()],
-    ['Moved vendors', moved.map(id => L(id) + ' (from tent ' + get(id).mv + ')')], ['Unassigned and standby', S.roster.map(r => r.n + (r.ns ? ' (no-show from tent ' + r.ns + ')' : ''))]
+    ['Moved vendors', moved.map(id => L(id) + ' (from tent ' + get(id).mv + ')')], ['Unassigned and standby', S.roster.filter(r => !r.cx).map(r => r.n + (r.ns ? ' (no-show from tent ' + r.ns + ')' : ''))]
   ];
   $('p-body').innerHTML = '<p class="meta">' + esc(S.ev.name) + (S.ev.date ? ' · ' + esc(fdate(S.ev.date)) : '') + ' · as of ' + clock(Date.now()) + '</p>' +
     '<div class="kpis"><div><b>' + c.here + '</b><span>Here (' + late.length + ' late)</span></div><div><b>' + noshow.length + '</b><span>Not here or unchecked</span></div><div><b>' + fmt(tot.all) + '</b><span>Collected</span></div><div><b>' + fmt(owedSum) + '</b><span>Still owed (' + owed.length + ')</span></div></div>' +
@@ -1362,7 +1425,7 @@ function renderReport() {
     '<details><summary>Vendor history across all market days (' + hist.length + ')</summary><table><thead><tr><th>Vendor</th><th class="n">Came</th><th class="n">Late</th><th class="n">No-show</th><th>Tier</th></tr></thead><tbody>' +
     hist.map(h => '<tr><td>' + esc(h.n) + '</td><td class="n">' + h.r.came + '/' + h.r.booked + '</td><td class="n">' + h.r.late + '</td><td class="n">' + h.r.ns + '</td><td>' + (h.r.tier || '—') + '</td></tr>').join('') + '</tbody></table></details>';
   repText = S.ev.name + (S.ev.date ? ' · ' + fdate(S.ev.date) : '') + ' · report as of ' + clock(Date.now()) + '\n\n' +
-    'Here: ' + c.here + ' (' + late.length + ' late) · Coming: ' + c.coming + ' · Not here or unchecked: ' + noshow.length + '\n' +
+    'Here: ' + c.here + ' (' + late.length + ' late) · Coming: ' + c.coming + ' · Not here or unchecked: ' + noshow.length + ' · Cancelled: ' + cxl.length + '\n' +
     'Collected: ' + fmt(tot.all) + (tot.all ? ' (' + METHODS.filter(m => tot[m]).map(m => m + ' ' + fmt(tot[m])).join(', ') + ')' : '') + ' · Still owed: ' + fmt(owedSum) + '\n' +
     L1.filter(([, i]) => i.length).map(([t, i]) => '\n' + t + ' (' + i.length + '):\n' + i.join('\n')).join('\n') +
     '\n\nBy category:\n' + Object.keys(cats).sort().map(k => k + ': ' + cats[k]).join('\n');
@@ -1509,7 +1572,7 @@ function pickCandidates(q) {
   const placed = new Set(ids().filter(k => get(k).n).map(k => norm(get(k).n)));
   const seen = new Set();
   const ros = S.roster.map((r, i) => ({k: 'ros', i, n: r.n, p: r.p, u: r.u, a: r.a, dn: r.dn, c: r.c, t: r.t,
-    sub: [r.ns ? 'no-show from tent ' + r.ns : r.fr ? 'was in tent ' + r.fr : 'unassigned', r.p, r.u ? 'unpaid' + (money(r.a) ? ' ' + fmt(money(r.a)) : '') : ''].filter(Boolean).join(' · ')}))
+    sub: [r.cx ? 'cancelled from tent ' + r.ns : r.ns ? 'no-show from tent ' + r.ns : r.fr ? 'was in tent ' + r.fr : 'unassigned', r.p, r.u ? 'unpaid' + (money(r.a) ? ' ' + fmt(money(r.a)) : '') : ''].filter(Boolean).join(' · ')}))
     .filter(x => { seen.add(norm(x.n)); return m(x.n); });
   const past = [];
   evList().filter(e => !e.cur).forEach(e => Object.values(e.booths || {}).forEach(b => {
@@ -1551,8 +1614,7 @@ function replaceVendor(id, x, here) {
   }
   if (x.k === 'ros') S.roster.splice(x.i, 1);
   if (old.n && !S.roster.some(r => norm(r.n) === norm(old.n))) {
-    const r = {n: old.n, p: old.p || '', fr: L};
-    if (old.s === 'out') r.ns = L;
+    const r = old.s === 'out' || old.s === 'cx' ? Object.assign(benchRecord(old, L), {fr: L}) : {n: old.n, p: old.p || '', fr: L};
     if (old.u) { r.u = 1; r.a = old.a || ''; if (old.dn) r.dn = old.dn; }
     if (old.c) r.c = old.c;
     if (old.t) r.t = old.t;
@@ -2370,7 +2432,7 @@ $('g-leave').addEventListener('click', () => {
 });
 
 setSync('wait');
-filter = ['open', 'here', 'coming', 'out'].includes(sget('-f')) ? sget('-f') : null;
+filter = ['open', 'here', 'coming', 'out', 'cx'].includes(sget('-f')) ? sget('-f') : null;
 catF = CATS.includes(sget('-cat')) ? sget('-cat') : '';
 relHide = sget('-relh') === '1';
 selMode = sget('-selm') === '1'; try { sel = new Set(JSON.parse(sget('-sel') || '[]')); } catch (e) { sel = new Set(); }
